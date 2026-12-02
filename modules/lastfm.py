@@ -25,6 +25,9 @@ def check_track_title(t: str):
     return [tg for tg in exclude_tags if tg.lower() not in title]
 
 
+SCROBBLE_FAILED_HISTORY_LIMIT = 100
+
+
 class LastFMView(disnake.ui.View):
 
     def __init__(self, ctx, session_key: str, scrobble: bool = True):
@@ -453,6 +456,11 @@ class LastFmCog(commands.Cog):
                     "duration": track.duration,
                 }
             )
+            # 以前は上限がなく、Last.fm に記録できなかった曲がユーザーごとに無制限に
+            # 溜まり続けていた (この一覧はどこからも読まれていない)。TinyDB は保存の
+            # たびにファイル全体を書き直すため、肥大化はそのまま保存の遅さにつながり、
+            # 不要な聴取履歴を保持し続けることにもなるため、直近の分だけ残す。
+            del data["tracks"][:-SCROBBLE_FAILED_HISTORY_LIMIT]
             await self.bot.pool.local_database.update_data(u.id, data, collection="scrobbles", db_name=DBModel.users,
                                                            default_model=scrobble_model)
 
