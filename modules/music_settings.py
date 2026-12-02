@@ -355,7 +355,7 @@ class MusicSettings(commands.Cog):
 
     @commands.has_guild_permissions(manage_guild=True)
     @commands.command(
-        name="setup", aliases=["songrequestchannel", "sgrc"], usage="{prefix}{cmd} [id|#canal]\nEx: {prefix}{cmd} #canal",
+        name="setup", aliases=["songrequestchannel", "sgrc"], usage="{prefix}{cmd} [id|#チャンネル]\n例: {prefix}{cmd} #チャンネル",
         description="音楽リクエスト専用チャンネルを作成/選択し、プレイヤーを固定します。",
         cooldown=setup_cd, max_concurrency=setup_mc, extras={"flags": setup_args}
     )
@@ -1052,7 +1052,7 @@ class MusicSettings(commands.Cog):
 
     @commands.has_guild_permissions(manage_guild=True)
     @commands.command(name="adddjrole",description="サーバーのDJリストにロールを追加します。",
-                      usage="{prefix}{cmd} [id|nome|@cargo]\nEx: {prefix}{cmd} @cargo", cooldown=djrole_cd, max_concurrency=djrole_mc)
+                      usage="{prefix}{cmd} [id|名前|@ロール]\n例: {prefix}{cmd} @ロール", cooldown=djrole_cd, max_concurrency=djrole_mc)
     async def add_dj_role_legacy(self, ctx: CustomContext, *, role: disnake.Role):
         await self.add_dj_role.callback(self=self, interaction=ctx, role=role)
 
@@ -1089,7 +1089,7 @@ class MusicSettings(commands.Cog):
 
     @commands.has_guild_permissions(manage_guild=True)
     @commands.command(name="removedjrole", description="サーバーのDJリストからロールを削除します。",
-                      usage="{prefix}{cmd} [id|nome|@cargo]\nEx: {prefix}{cmd} @cargo",
+                      usage="{prefix}{cmd} [id|名前|@ロール]\n例: {prefix}{cmd} @ロール",
                       cooldown=djrole_cd, max_concurrency=djrole_mc)
     async def remove_dj_role_legacy(self, ctx: CustomContext, *, role: disnake.Role):
         await self.remove_dj_role.callback(self=self, interaction=ctx, role=role)

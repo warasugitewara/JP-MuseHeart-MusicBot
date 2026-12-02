@@ -1,4 +1,4 @@
-# pip install requests ou adicione requests no requirements.txt (caso não tenha, crie esse arquivo com o nome requests nele).
+# requests が必要（requirements.txt に記載済み）。
 import re
 import traceback
 from configparser import ConfigParser
@@ -43,8 +43,8 @@ def get_lavalink_servers():
 
     lavalink_nodes = {}
 
-    print(f"Baixando lista de servidores lavalink da fonte: https://lavalink-list.darrennathanael.com/\n"
-          "Nota: Devido a esses servidores lavalink serem públicos, os mesmos podem apresentar instabilidade.")
+    print(f"Lavalinkサーバーリストをダウンロードしています。取得元: https://lavalink-list.darrennathanael.com/\n"
+          "注意: これらは公開Lavalinkサーバーのため、動作が不安定な場合があります。")
 
     for url_type, url in lavalink_urls.items():
 

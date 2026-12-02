@@ -67,7 +67,7 @@ class YTDLTools:
                 continue
 
             if e["age_limit"] > 17 and e["ie_key"] != "Twitter":
-                raise GenericError("**Este link contém conteúdo para maiores de 18 anos!**")
+                raise GenericError("**このリンクには18歳以上を対象としたコンテンツが含まれているため、再生できません。**")
 
             if not loop:
                 loop = asyncio.get_event_loop()
@@ -87,7 +87,7 @@ class YTDLTools:
 
             try:
                 if entrie["age_limit"] > 17:
-                    raise GenericError("**Este link contém conteúdo para maiores de 18 anos!**")
+                    raise GenericError("**このリンクには18歳以上を対象としたコンテンツが含まれているため、再生できません。**")
             except KeyError:
                 pass
 

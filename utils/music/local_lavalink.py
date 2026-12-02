@@ -136,9 +136,9 @@ def download_file(url, filename, expected_sha256: str = None):
                             speed_txt = "MB/s"
                         else:
                             speed_txt = "KB/s"
-                        print(f"Download do arquivo {filename} {current_progress}% concluído ({download_speed:.2f} {speed_txt} / {total_txt})")
+                        print(f"ダウンロード中: {filename} {current_progress}% 完了 ({download_speed:.2f} {speed_txt} / {total_txt})")
                     except:
-                        print(f"Download do arquivo {filename} {current_progress}% concluído")
+                        print(f"ダウンロード中: {filename} {current_progress}% 完了")
 
         # 転送が途中で切れてもiter_contentが例外を出さずに終了する場合があるため、
         # Content-Lengthと受信済みサイズを突き合わせて不完全なファイルを弾く。
@@ -182,8 +182,8 @@ def validate_java(cmd: str, debug: bool = False):
             return cmd
     except Exception as e:
         if debug:
-            print(f"\nFalha ao obter versão do java...\n"
-                  f"Path: {cmd} | Erro: {repr(e)}\n")
+            print(f"\nJavaのバージョンを取得できませんでした...\n"
+                  f"パス: {cmd} | エラー: {repr(e)}\n")
 
 def is_snapshot_version(version: str):
     # リリース版は 1.18.2 のような数値のみ。それ以外（コミットハッシュ等）はスナップショット扱い。
@@ -488,7 +488,7 @@ def run_lavalink(
 
                 if not extracted_folder:
                     raise Exception(
-                        f"JDK não encontrando no diretório: {tmp_dir}/.java\n" + "\n".join(java_dirs)
+                        f"ディレクトリにJDKが見つかりません: {tmp_dir}/.java\n" + "\n".join(java_dirs)
                     )
 
                 for item in os.listdir(extracted_folder):
@@ -592,13 +592,13 @@ def run_lavalink(
 
     java_cmd += " -jar Lavalink.jar"
 
-    print("🌋 - Iniciando o servidor Lavalink (dependendo da hospedagem o lavalink pode demorar iniciar, "
-          "o que pode ocorrer falhas em algumas tentativas de conexão até ele iniciar totalmente).")
+    print("🌋 - Lavalinkサーバーを起動しています（環境によっては起動に時間がかかり、"
+          "完全に起動するまでの間は接続の試行が何度か失敗することがあります）。")
 
     lavalink_process = subprocess.Popen(java_cmd.split(), stdout=subprocess.DEVNULL)
 
     if lavalink_additional_sleep:
-        print(f"🕙 - Aguarde {lavalink_additional_sleep} segundos...")
+        print(f"🕙 - {lavalink_additional_sleep}秒お待ちください...")
         time.sleep(lavalink_additional_sleep)
 
     return lavalink_process

@@ -4,7 +4,7 @@ export PYTHONIOENCODING=utf8
 
 trap 'kill $(jobs -pr)' SIGINT SIGTERM EXIT
 
-echo "Criando VENV (por favor aguarde...)"
+echo "venvを作成しています（しばらくお待ちください...）"
 
 rm -rf venv
 
@@ -15,7 +15,7 @@ else
 fi
 
 if [ ! -d "venv" ]; then
-  echo "Pasta venv não foi criada! Verifique se instalou o python corretamente (e que esteja configurado no PATH/env)"
+  echo "venvフォルダを作成できませんでした！Pythonが正しくインストールされ、PATHが通っているか確認してください。"
   sleep 45
   exit 1
 fi
@@ -38,7 +38,7 @@ pip install -r ./requirements.txt 2>&1 | tee "./.logs/setup.log"
 
 if [ ! -f ".env" ] && [ ! -f "config.json" ]; then
   cp .example.env .env
-  echo 'Não esqueça de adicionar os tokens necessários no arquivo .env'
+  echo '.env ファイルに必要なトークンを設定するのを忘れないでください。'
 fi
 
 sleep 60s
