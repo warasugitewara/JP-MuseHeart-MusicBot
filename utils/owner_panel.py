@@ -7,6 +7,7 @@ import disnake
 from disnake.ext import commands
 
 from utils.music.errors import parse_error
+from utils.others import redact_secrets
 
 if TYPE_CHECKING:
     from utils.client import BotCore
@@ -52,6 +53,11 @@ class PanelView(disnake.ui.View):
 
     async def opts_callback(self, interaction: disnake.MessageInteraction):
 
+        # Command.__call__ は各コマンドの checks (is_owner など) を通らないため、
+        # interaction_check だけに依存しないようここでも確認する (多層防御)。
+        if not await self.bot.is_owner(interaction.user):
+            return
+
         txt = await self.bot.get_command(interaction.data.values[0])(interaction)
 
         if interaction.response.is_done():
@@ -65,14 +71,14 @@ class PanelView(disnake.ui.View):
 
         if not (await self.bot.is_owner(interaction.user)):
             await interaction.send("これらのオプションは私の開発者のみが使用できます。", ephemeral=True)
-            return
+            return False
 
         return True
 
 
     async def on_error(self, error: Exception, item: disnake.ui.Item, interaction: disnake.MessageInteraction):
         interaction.message.embeds[0].description = parse_error(interaction, error)[0] or "**エラーが発生しました:**\n" \
-                                     f"```py\n{repr(error)[:2020].replace(self.bot.http.token, 'mytoken')}```"
+                                     f"```py\n{redact_secrets(repr(error), self.bot)[:2020]}```"
 
         if not interaction.response.is_done():
             edit = interaction.response.edit_message

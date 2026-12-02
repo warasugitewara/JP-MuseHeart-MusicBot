@@ -22,6 +22,55 @@ if TYPE_CHECKING:
 
 token_regex = re.compile(r'[a-zA-Z0-9_-]{23,28}\.[a-zA-Z0-9_-]{6,7}\.[a-zA-Z0-9_-]{27,}')
 
+_webhook_url_regex = re.compile(r'(https?://(?:\w+\.)?discord(?:app)?\.com/api(?:/v\d+)?/webhooks/\d+/)[\w-]+')
+_url_credentials_regex = re.compile(r'([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@')
+
+# エラーレポート (チャンネルへの表示・Webhook送信・添付トレースバック) に
+# 値がそのまま含まれてはならない設定項目。
+_secret_config_keys = (
+    "MONGO", "SPOTIFY_CLIENT_SECRET", "LASTFM_KEY", "LASTFM_SECRET",
+    "ERROR_REPORT_WEBHOOK", "AUTO_ERROR_REPORT_WEBHOOK",
+)
+
+
+def redact_secrets(text, bot: Optional[BotCore] = None):
+    """ログ・エラーレポートに出す文字列から秘密情報を除去する。
+
+    以前はトークンのマスクが repr(error) を表示する5箇所にコピーされており、
+    Webhook に添付する完全なトラックバックには適用されていなかった。
+    外部へ出す全経路でこの関数を通すこと。
+    """
+
+    if not text or not isinstance(text, str):
+        return text
+
+    secrets = set()
+
+    if bot is not None:
+        try:
+            secrets.update(b.http.token for b in bot.pool.bots)
+        except Exception:
+            pass
+        try:
+            secrets.add(bot.http.token)
+        except Exception:
+            pass
+        try:
+            secrets.update(str(bot.config.get(k) or "") for k in _secret_config_keys)
+        except Exception:
+            pass
+
+    # 短い値を置換すると無関係な文字列まで潰れるため、ある程度の長さがあるものだけ対象にする。
+    for secret in sorted((s for s in secrets if s and len(s) >= 8), key=len, reverse=True):
+        text = text.replace(secret, "[REDACTED]")
+
+    text = token_regex.sub("[REDACTED_TOKEN]", text)
+    text = _webhook_url_regex.sub(r"\1[REDACTED]", text)
+    text = _url_credentials_regex.sub(r"\1[REDACTED]@", text)
+
+    return text
+
+
 class Test:
 
     def is_done(self):

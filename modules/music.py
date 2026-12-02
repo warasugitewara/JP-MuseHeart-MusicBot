@@ -19,7 +19,6 @@ from typing import Union, Optional
 from urllib.parse import urlparse, parse_qs, quote
 
 import aiofiles
-import aiohttp
 import disnake
 from async_timeout import timeout
 from disnake.ext import commands
@@ -42,7 +41,7 @@ from utils.music.interactions import VolumeInteraction, QueueInteraction, Select
 from utils.music.models import LavalinkPlayer, LavalinkTrack, LavalinkPlaylist, PartialTrack, PartialPlaylist, \
     native_sources, CustomYTDL
 from utils.others import check_cmd, send_idle_embed, CustomContext, PlayerControls, queue_track_index, \
-    pool_command, string_to_file, CommandArgparse, music_source_emoji_url, song_request_buttons, \
+    pool_command, string_to_file, redact_secrets, CommandArgparse, music_source_emoji_url, song_request_buttons, \
     select_bot_pool, ProgressBar, update_inter, get_source_emoji_cfg, music_source_emoji
 
 sc_recommended = re.compile(r"https://soundcloud\.com/.*/recommended$")
@@ -1936,12 +1935,11 @@ class Music(commands.Cog):
                         ) as ydl:
                             playlist_data = await bot.loop.run_in_executor(None, lambda: ydl.extract_info(q, download=False))
 
-                        async with aiohttp.ClientSession() as session:
-                            async with session.get(playlist_data["thumbnails"][0]['url']) as response:
-                                if response.status != 200:
-                                    response.raise_for_status()
+                        async with bot.session.get(playlist_data["thumbnails"][0]['url']) as response:
+                            if response.status != 200:
+                                response.raise_for_status()
 
-                                image_file = disnake.File(fp=BytesIO(await response.read()), filename=f'{playlist_data["id"]}.jpg')
+                            image_file = disnake.File(fp=BytesIO(await response.read()), filename=f'{playlist_data["id"]}.jpg')
 
                         tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnails"][0]['url']
                     except Exception as e:
@@ -6346,7 +6344,7 @@ class Music(commands.Cog):
                 embed = disnake.Embed(
                     title="サーバーでエラーが発生しました（song-request）:",
                     timestamp=disnake.utils.utcnow(),
-                    description=f"```py\n{repr(has_exception)[:2030].replace(self.bot.http.token, 'mytoken')}```"
+                    description=f"```py\n{redact_secrets(repr(has_exception), self.bot)[:2030]}```"
                 )
 
                 embed.set_footer(
@@ -6391,7 +6389,7 @@ class Music(commands.Cog):
 
                 await cog.send_webhook(
                     embed=embed,
-                    file=string_to_file(full_error_msg, "error_traceback_songrequest.txt")
+                    file=string_to_file(redact_secrets(full_error_msg, self.bot), "error_traceback_songrequest.txt")
                 )
 
             except:
@@ -7766,9 +7764,15 @@ class Music(commands.Cog):
 
             data = await self.error_report_queue.get()
 
-            async with aiohttp.ClientSession() as session:
-                webhook = disnake.Webhook.from_url(self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"], session=session)
+            # 送信失敗で例外が抜けるとこのループ自体が終了し、以降のレポートが
+            # 溜まり続けるだけになるため、失敗はログに残して継続する。
+            try:
+                webhook = disnake.Webhook.from_url(self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"], session=self.bot.session)
                 await webhook.send(username=self.bot.user.display_name, avatar_url=self.bot.user.display_avatar.url, **data)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                traceback.print_exc()
 
             await asyncio.sleep(15)
 

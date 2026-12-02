@@ -6,12 +6,11 @@ import traceback
 from typing import TYPE_CHECKING, Optional, Union
 
 import disnake
-from aiohttp import ClientSession
 from disnake.ext import commands
 
 from utils.music.converters import URL_REG
 from utils.music.errors import parse_error, PoolException
-from utils.others import send_message, CustomContext, string_to_file, paginator, check_cmd
+from utils.others import send_message, CustomContext, string_to_file, paginator, check_cmd, redact_secrets
 
 if TYPE_CHECKING:
     from utils.client import BotCore
@@ -114,7 +113,7 @@ class ErrorHandler(commands.Cog):
             kwargs["embed"] = disnake.Embed(
                 color=color,
                 title = "コマンドでエラーが発生しました：",
-                description=f"```py\n{repr(error)[:2030].replace(self.bot.http.token, 'mytoken')}```"
+                description=f"```py\n{redact_secrets(repr(error), self.bot)[:2030]}```"
             )
 
             if self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"]:
@@ -146,18 +145,22 @@ class ErrorHandler(commands.Cog):
 
         try:
             await self.webhook_max_concurrency.acquire(inter)
+        except Exception:
+            traceback.print_exc()
+            return
 
+        # 送信に失敗しても必ず解放する (以前は例外時に解放されず、
+        # 以降そのサーバーのエラーレポートが永久に待機したままになっていた)。
+        try:
             await self.send_webhook(
                 embed=self.build_report_embed(inter),
-                file=string_to_file(full_error_msg, "error_traceback_interaction.txt")
+                file=string_to_file(redact_secrets(full_error_msg, self.bot), "error_traceback_interaction.txt")
             )
-
             await asyncio.sleep(20)
-
-            await self.webhook_max_concurrency.release(inter)
-
-        except:
+        except Exception:
             traceback.print_exc()
+        finally:
+            await self.webhook_max_concurrency.release(inter)
 
     async def do_playcmd(self, ctx: CustomContext):
 
@@ -252,7 +255,7 @@ class ErrorHandler(commands.Cog):
                 kwargs["embed"] = disnake.Embed(
                     color=disnake.Colour.red(),
                     title="コマンドでエラーが発生しました：",
-                    description=f"```py\n{repr(error)[:2030].replace(self.bot.http.token, 'mytoken')}```"
+                    description=f"```py\n{redact_secrets(repr(error), self.bot)[:2030]}```"
                 )
                 if self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"]:
                     send_webhook = True
@@ -260,7 +263,7 @@ class ErrorHandler(commands.Cog):
 
             else:
                 kwargs["content"] += "\n**コマンドでエラーが発生しました：**\n" \
-                                     f"```py\n{repr(error)[:2030].replace(self.bot.http.token, 'mytoken')}```"
+                                     f"```py\n{redact_secrets(repr(error), self.bot)[:2030]}```"
 
         else:
 
@@ -308,18 +311,22 @@ class ErrorHandler(commands.Cog):
 
         try:
             await self.webhook_max_concurrency.acquire(ctx)
+        except Exception:
+            traceback.print_exc()
+            return
 
+        # 送信に失敗しても必ず解放する (以前は例外時に解放されず、
+        # 以降そのサーバーのエラーレポートが永久に待機したままになっていた)。
+        try:
             await self.send_webhook(
                 embed=self.build_report_embed(ctx),
-                file=string_to_file(full_error_msg, "error_traceback_prefixed.txt")
+                file=string_to_file(redact_secrets(full_error_msg, self.bot), "error_traceback_prefixed.txt")
             )
-
             await asyncio.sleep(20)
-
-            await self.webhook_max_concurrency.release(ctx)
-
-        except:
+        except Exception:
             traceback.print_exc()
+        finally:
+            await self.webhook_max_concurrency.release(ctx)
 
     @commands.Cog.listener("on_button_click")
     async def on_error_report(self, inter: disnake.MessageInteraction):
@@ -520,9 +527,8 @@ class ErrorHandler(commands.Cog):
         if file:
             kwargs["file"] = file
 
-        async with ClientSession() as session:
-            webhook = disnake.Webhook.from_url(self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"], session=session)
-            await webhook.send(**kwargs)
+        webhook = disnake.Webhook.from_url(self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"], session=self.bot.session)
+        await webhook.send(**kwargs)
 
 def setup(bot: BotCore):
     bot.add_cog(ErrorHandler(bot))
