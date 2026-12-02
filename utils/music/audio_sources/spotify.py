@@ -13,8 +13,7 @@ from tempfile import gettempdir
 from typing import Optional, TYPE_CHECKING, Union
 from urllib.parse import quote
 
-import aiofiles
-from aiohttp import ClientSession
+from aiohttp import ClientSession, ClientTimeout
 from rapidfuzz import fuzz
 
 from utils.music.converters import fix_characters, URL_REG
@@ -53,6 +52,8 @@ class SpotifyClient:
         self.disabled = False
         self.type = "api"
         self.token_refresh = False
+        self._token_lock = asyncio.Lock()
+        self._session: Optional[ClientSession] = None
         self.playlist_extra_page_limit = playlist_extra_page_limit
 
         try:
@@ -61,29 +62,50 @@ class SpotifyClient:
         except FileNotFoundError:
             pass
 
-    async def request(self, path: str, params: dict = None):
+    async def get_session(self) -> ClientSession:
+        # 以前はリクエストごとに ClientSession を作り直しており、プレイリスト展開の
+        # ように短時間に何度も呼ぶ経路で毎回 TCP/TLS 接続をやり直していた。
+        if self._session is None or self._session.closed:
+            self._session = ClientSession(timeout=ClientTimeout(total=30))
+        return self._session
+
+    async def close(self):
+        if self._session and not self._session.closed:
+            await self._session.close()
+
+    async def request(self, path: str, params: dict = None, _retry_auth: bool = True):
 
         if self.disabled:
             return
 
-        headers = {'Authorization': f'Bearer {await self.get_valid_access_token()}'}
+        access_token = await self.get_valid_access_token()
 
-        async with ClientSession() as session:
-            async with session.get(f"{self.base_url}/{path}", headers=headers, params=params) as response:
-                if response.status == 200:
-                    return await response.json()
-                elif response.status == 401:
-                    await self.get_access_token()
-                    return await self.request(path=path, params=params)
-                elif response.status == 404:
-                    raise GenericError("**指定されたリンクの結果が見つかりませんでした（リンクが正しいか、コンテンツが非公開または削除されていないか確認してください）。**\n\n"
-                                       f"{str(response.url).replace('api.', 'open.').replace('/v1/', '/').replace('s/', '/')}")
-                elif response.status == 429:
-                    self.disabled = True
-                    print(f"⚠️ - Spotify: レート制限(429)により内部サポートを無効化しました。")
-                    return
-                else:
+        if self.disabled or not access_token:
+            return
+
+        headers = {'Authorization': f'Bearer {access_token}'}
+
+        session = await self.get_session()
+
+        async with session.get(f"{self.base_url}/{path}", headers=headers, params=params) as response:
+            if response.status == 200:
+                return await response.json()
+            elif response.status == 401:
+                # 再取得したトークンでも401になる場合 (権限不足など) に、HTTPリクエストを
+                # 伴う再帰が RecursionError まで続かないよう、再試行は1回までにする。
+                if not _retry_auth:
                     response.raise_for_status()
+                await self.get_access_token(force=True)
+                return await self.request(path=path, params=params, _retry_auth=False)
+            elif response.status == 404:
+                raise GenericError("**指定されたリンクの結果が見つかりませんでした（リンクが正しいか、コンテンツが非公開または削除されていないか確認してください）。**\n\n"
+                                   f"{str(response.url).replace('api.', 'open.').replace('/v1/', '/').replace('s/', '/')}")
+            elif response.status == 429:
+                self.disabled = True
+                print(f"⚠️ - Spotify: レート制限(429)により内部サポートを無効化しました。")
+                return
+            else:
+                response.raise_for_status()
 
     async def get_track_info(self, track_id: str):
         return await self.request(path=f'tracks/{track_id}')
@@ -140,35 +162,45 @@ class SpotifyClient:
         'q': quote(query), 'type': 'track', 'limit': 10
         })
 
-    async def get_access_token(self):
+    async def get_access_token(self, force: bool = False):
 
-        if self.token_refresh:
-            while self.token_refresh:
-                await asyncio.sleep(1)
-            return
+        if self._token_lock.locked():
+            # 他のタスクが取得中なら、その完了を待って結果を共有する。
+            async with self._token_lock:
+                return
 
-        self.token_refresh = True
+        async with self._token_lock:
 
-        try:
-            token_url = 'https://accounts.spotify.com/api/token'
+            if not force and self.spotify_cache.get("access_token") and time.time() < self.spotify_cache.get("expires_at", 0):
+                return
 
-            headers = {
-                'Authorization': 'Basic ' + base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
-            }
+            self.token_refresh = True
 
-            data = {
-                'grant_type': 'client_credentials'
-            }
+            # 以前は認証エラー時に client_id を消して自身を再帰呼び出ししていたが、
+            # 再帰側は token_refresh=True のまま待ち続け、解除する経路がなかったため
+            # Spotify を使う全コマンドが永久に応答しなくなっていた。
+            # try/finally で必ず解除し、エラー時は Spotify の内部サポートを無効化する。
+            try:
+                token_url = 'https://accounts.spotify.com/api/token'
 
-            async with ClientSession() as session:
+                headers = {
+                    'Authorization': 'Basic ' + base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
+                }
+
+                data = {
+                    'grant_type': 'client_credentials'
+                }
+
+                session = await self.get_session()
+
                 async with session.post(token_url, headers=headers, data=data) as response:
-                    data = await response.json()
+                    data = await response.json(content_type=None)
 
                 if data.get("error"):
-                    print(f"⚠️ - Spotify: Ocorreu um erro ao obter token: {data['error_description']}")
-                    self.client_id = None
-                    self.client_secret = None
-                    await self.get_access_token()
+                    print(f"⚠️ - Spotify: アクセストークンの取得に失敗したため、内部サポートを無効化しました: "
+                          f"{data.get('error_description') or data['error']}\n"
+                          "SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET が正しいか確認してください。")
+                    self.disabled = True
                     return
 
                 self.spotify_cache = data
@@ -181,24 +213,27 @@ class SpotifyClient:
 
                 print("🎶 - Spotifyのアクセストークンを公式API経由で正常に取得しました。")
 
-        except Exception as e:
-            self.token_refresh = False
-            raise e
+            finally:
+                self.token_refresh = False
 
-        self.token_refresh = False
+            # 保存先は gettempdir() で、Linuxでは /tmp (1777)。既定のumask 022 で作ると
+            # アクセストークンが同一ホストの他ユーザーから読み取れるため、作成時点から 0o600 にする。
+            def save_cache():
+                fd = os.open(spotify_cache_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    json.dump(self.spotify_cache, f)
+                with suppress(OSError):
+                    os.chmod(spotify_cache_file, 0o600)
 
-        async with aiofiles.open(spotify_cache_file, "w") as f:
-            await f.write(json.dumps(self.spotify_cache))
-
-        # 保存先は gettempdir() で、Linuxでは /tmp (1777)。既定のumask 022 では
-        # アクセストークンが同一ホストの他ユーザーから読み取れてしまう。
-        with suppress(OSError):
-            os.chmod(spotify_cache_file, 0o600)
+            try:
+                await asyncio.get_running_loop().run_in_executor(None, save_cache)
+            except OSError:
+                traceback.print_exc()
 
     async def get_valid_access_token(self):
-        if time.time() >= self.spotify_cache["expires_at"]:
+        if not self.spotify_cache.get("access_token") or time.time() >= self.spotify_cache.get("expires_at", 0):
             await self.get_access_token()
-        return self.spotify_cache["access_token"]
+        return self.spotify_cache.get("access_token")
 
     async def get_tracks(self, bot: BotCore, requester: int, query: str, search: bool = True, check_title: float = None):
 
