@@ -4,7 +4,10 @@ user_agent
 requests>=2.31.0
 humanize
 motor
-tinymongo
+# tinymongo 1.0.0 (2026-06) 以降、utils/db.py が直接importする tinydb_serialization が
+# 必須依存から extra に移った。extra を付けないと新規インストールで ImportError になる。
+# (0.2.0 → 1.3.1 でデータファイル(JSON)の互換性があることを確認済み)
+tinymongo[serialization]>=1.0.0
 dnspython>=2.6.1
 psutil
 aiofiles
