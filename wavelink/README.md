@@ -4,6 +4,9 @@
 **0.9.15**（MIT License, Copyright (c) 2019-2021 PythonistaGuild）を同梱したものです。
 各ファイル先頭の MIT ライセンス表示は、MIT の条件に従い保持しています。
 
+なお `backoff.py` は [Rapptz/discord.py](https://github.com/Rapptz/discord.py) 由来のコードです
+（MIT License, Copyright (c) 2015-2019 Rapptz。ファイル先頭に表示を保持）。
+
 ## 改変について
 
 本家 MuseHeart-MusicBot および本フォークで、以下のような改変を加えています。

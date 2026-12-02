@@ -42,6 +42,7 @@ for more details.
 | 対象 | ライセンス | 備考 |
 |---|---|---|
 | `wavelink/` | MIT（Copyright (c) 2019-2021 PythonistaGuild） | Wavelink 0.9.15 を Lavalink v4 対応のため改変したもの。詳細は [`wavelink/README.md`](wavelink/README.md) |
+| `wavelink/backoff.py` | MIT（Copyright (c) 2015-2019 Rapptz） | discord.py 由来 |
 
 ## 利用者がインストールする依存ライブラリ
 
