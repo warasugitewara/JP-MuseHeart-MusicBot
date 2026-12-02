@@ -29,7 +29,7 @@ from utils.music.filters import AudioFilter
 from utils.music.lastfm_tools import LastFmException
 from utils.music.skin_utils import skin_converter
 from utils.music.track_encoder import encode_track, DataWriter
-from utils.others import music_source_emoji, send_idle_embed, PlayerControls, string_to_file
+from utils.others import music_source_emoji, send_idle_embed, PlayerControls, string_to_file, redact_secrets
 from wavelink import TrackStart, TrackEnd
 
 if TYPE_CHECKING:
@@ -729,7 +729,7 @@ class LavalinkPlayer(wavelink.Player):
 
             if error:
                 error_kwargs["file"] = string_to_file(
-                    "".join(traceback.format_exception(type(error), error, error.__traceback__)),
+                    redact_secrets("".join(traceback.format_exception(type(error), error, error.__traceback__)), self.bot),
                     "error_partialtrack.txt"
                 )
 
@@ -2158,7 +2158,7 @@ class LavalinkPlayer(wavelink.Player):
                 try:
                     await cog.send_webhook(
                         embed=embed,
-                        file=string_to_file("".join(traceback.format_exception(type(e), e, e.__traceback__)),
+                        file=string_to_file(redact_secrets("".join(traceback.format_exception(type(e), e, e.__traceback__)), self.bot),
                                             "error_traceback_ytdl.txt")
                     )
                 except Exception:
@@ -2906,14 +2906,23 @@ class LavalinkPlayer(wavelink.Player):
             if not self.text_channel or not self.controller_mode:
                 pass
 
-            elif self.auto_update and not self.current.is_stream:
+            elif self.auto_update and self.current and not self.current.is_stream:
 
                 await asyncio.sleep(self.auto_update)
+
+                # 一時停止中は進捗バーが変わらないため、他の更新要求がなければ
+                # メッセージを編集しない (以前は停止中も auto_update 秒ごとに
+                # Discord API でメッセージを編集し続けていた)。
+                # 以前は self.current が None の時に AttributeError でこのタスク自体が終了していた。
+                if self.paused and not self.update:
+                    continue
 
                 try:
                     await self.invoke_np()
                 except:
                     traceback.print_exc()
+                else:
+                    self.update = False
 
                 continue
 

@@ -203,7 +203,7 @@ class Node:
             self.update_info(info)
 
         else:
-            print(f"📶 - {self._client.bot.user} - Iniciando servidor de música: {self.identifier}")
+            print(f"📶 - {self._client.bot.user} - 音楽サーバーに接続しています: {self.identifier}")
             while not self._client.bot.is_closed():
                 try:
                     async with self._client.bot.session.get(f"{self.rest_uri}/v4/info", timeout=45, headers={'Authorization': self.password}) as r:
@@ -221,13 +221,13 @@ class Node:
                     if retries >= max_retries:
                         self._is_connecting = False
                         print(
-                            f"❌ - {self._client.bot.user} - Falha ao conectar no servidor [{self.identifier}]." +
-                            (f"\nCausa: {repr(exception)}" if exception else ""))
+                            f"❌ - {self._client.bot.user} - サーバー [{self.identifier}] への接続に失敗しました。" +
+                            (f"\n原因: {repr(exception)}" if exception else ""))
                         return
                     exception = e
                     if self.identifier != "LOCAL":
-                        print(f'⚠️ - {self._client.bot.user} - Falha ao conectar no servidor [{self.identifier}], '
-                              f'nova tentativa [{retries}/{max_retries}] em {backoff} segundos.')
+                        print(f'⚠️ - {self._client.bot.user} - サーバー [{self.identifier}] への接続に失敗しました。'
+                              f'{backoff}秒後に再試行します [{retries}/{max_retries}]。')
                     backoff += 2
                     retries += 1
                     await asyncio.sleep(backoff)

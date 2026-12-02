@@ -6,7 +6,6 @@ import traceback
 from typing import TYPE_CHECKING, Optional, List
 
 import disnake
-from aiohttp import ClientSession
 from disnake.ext import commands
 from rapidfuzz import fuzz
 
@@ -24,6 +23,9 @@ if TYPE_CHECKING:
 def check_track_title(t: str):
     title = t.lower()
     return [tg for tg in exclude_tags if tg.lower() not in title]
+
+
+SCROBBLE_FAILED_HISTORY_LIMIT = 100
 
 
 class LastFMView(disnake.ui.View):
@@ -122,7 +124,7 @@ class LastFMView(disnake.ui.View):
 
         if not self.auth_url:
             self.token = await self.ctx.bot.last_fm.get_token()
-            self.auth_url = f'http://www.last.fm/api/auth/?api_key={self.ctx.bot.last_fm.api_key}&token={self.token}'
+            self.auth_url = f'https://www.last.fm/api/auth/?api_key={self.ctx.bot.last_fm.api_key}&token={self.token}'
             self.last_timestamp = int((disnake.utils.utcnow() + datetime.timedelta(minutes=5)).timestamp())
 
         await interaction.send(f"### [こちらをクリック](<{self.auth_url}>)してLast.fmアカウントを連携してください（ページで「allow」をクリック）\n\n"
@@ -454,6 +456,11 @@ class LastFmCog(commands.Cog):
                     "duration": track.duration,
                 }
             )
+            # 以前は上限がなく、Last.fm に記録できなかった曲がユーザーごとに無制限に
+            # 溜まり続けていた (この一覧はどこからも読まれていない)。TinyDB は保存の
+            # たびにファイル全体を書き直すため、肥大化はそのまま保存の遅さにつながり、
+            # 不要な聴取履歴を保持し続けることにもなるため、直近の分だけ残す。
+            del data["tracks"][:-SCROBBLE_FAILED_HISTORY_LIMIT]
             await self.bot.pool.local_database.update_data(u.id, data, collection="scrobbles", db_name=DBModel.users,
                                                            default_model=scrobble_model)
 
@@ -644,13 +651,12 @@ class LastFmCog(commands.Cog):
         base_url = 'https://api.deezer.com/search'
         params = {'q': query, 'strict': 'on'}
 
-        async with ClientSession() as session:
-            async with session.get(base_url, params=params) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    return data['data']
-                else:
-                    response.raise_for_status()
+        async with self.bot.session.get(base_url, params=params) as response:
+            if response.status == 200:
+                data = await response.json()
+                return data['data']
+            else:
+                response.raise_for_status()
 
 
 def setup(bot):

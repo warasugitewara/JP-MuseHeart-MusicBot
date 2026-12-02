@@ -46,7 +46,7 @@ DEFAULT_CONFIG = {
     "SENSITIVE_INFO_WARN": True,
 
     #########################
-    ### Sistema de música ###
+    ### 音楽システム ###
     #########################
     "AUTO_DOWNLOAD_LAVALINK_SERVERLIST": False,
     "LAVALINK_SERVER_LIST": "https://gist.githubusercontent.com/zRitsu/c3511e1da0440b94c126769dd40c9d91/raw/lavalink.ini",
@@ -79,14 +79,14 @@ DEFAULT_CONFIG = {
     "ENABLE_SONGREQUEST_MENTION": True,
 
     ##############################################
-    ### Sistema de música - Suporte ao spotify ###
+    ### 音楽システム - Spotify ###
     ##############################################
     "SPOTIFY_CLIENT_ID": '',
     "SPOTIFY_CLIENT_SECRET": '',
     "SPOTIFY_PLAYLIST_EXTRA_PAGE_LIMIT": 0,
 
     ################################################
-    ### Sistema de música - RPC (Rich Presence): ###
+    ### 音楽システム - RPC（リッチプレゼンス） ###
     ################################################
     "RUN_RPC_SERVER": True,
     "RPC_SERVER": "ws://localhost:$PORT/ws",
@@ -94,9 +94,11 @@ DEFAULT_CONFIG = {
     "RPC_PUBLIC_URL": "",
     "ENABLE_RPC_COMMAND": False,
     "ENABLE_RPC_AUTH": False,
+    "RPC_BOT_SECRET": "",
+    "RPC_ALLOWED_ORIGINS": "",
 
     ##################################################
-    ### Sistema de música - Local lavalink stuffs: ###
+    ### 音楽システム - ローカルLavalink ###
     ##################################################
     "RUN_LOCAL_LAVALINK": False,
     "CONNECT_LOCAL_LAVALINK": True,
@@ -115,7 +117,7 @@ DEFAULT_CONFIG = {
     "ONLY_USE_NATIVE_SEARCH_PROVIDERS": True,
 
     ##################################################
-    ### Sistema de música - Integração com Last.fm ###
+    ### 音楽システム - Last.fm連携 ###
     ##################################################
 
     "LASTFM_KEY": "",
@@ -235,7 +237,7 @@ def load_config():
         try:
             CONFIG[i] = int(CONFIG[i])
         except ValueError as e:
-            raise Exception(f"Você usou uma configuração inválida! {i}: {CONFIG[i]}\n{repr(e)}")
+            raise Exception(f"設定値が不正です: {i}: {CONFIG[i]}\n{repr(e)}")
 
     # converter strings que requer valor bool/nulo.
     for i in [
@@ -291,7 +293,7 @@ def load_config():
         try:
             CONFIG[i] = bools[CONFIG[i]]
         except KeyError as e:
-            raise Exception(f"Você usou uma configuração inválida! {i}: {CONFIG[i]}\n{repr(e)}")
+            raise Exception(f"設定値が不正です: {i}: {CONFIG[i]}\n{repr(e)}")
 
     CONFIG["RPC_SERVER"] = CONFIG["RPC_SERVER"].replace("$PORT", CONFIG.get("PORT") or environ.get("PORT", "80"))
 

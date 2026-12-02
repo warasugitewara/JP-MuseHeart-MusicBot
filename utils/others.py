@@ -5,7 +5,9 @@ import argparse
 import asyncio
 import datetime
 import json
+import os
 import re
+import sys
 from inspect import iscoroutinefunction
 from io import BytesIO
 from typing import TYPE_CHECKING, Union, Optional
@@ -21,6 +23,79 @@ if TYPE_CHECKING:
     from utils.music.models import LavalinkPlayer
 
 token_regex = re.compile(r'[a-zA-Z0-9_-]{23,28}\.[a-zA-Z0-9_-]{6,7}\.[a-zA-Z0-9_-]{27,}')
+
+_webhook_url_regex = re.compile(r'(https?://(?:\w+\.)?discord(?:app)?\.com/api(?:/v\d+)?/webhooks/\d+/)[\w-]+')
+_url_credentials_regex = re.compile(r'([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@')
+
+# エラーレポート (チャンネルへの表示・Webhook送信・添付トレースバック) に
+# 値がそのまま含まれてはならない設定項目。
+_secret_config_keys = (
+    "MONGO", "SPOTIFY_CLIENT_SECRET", "LASTFM_KEY", "LASTFM_SECRET",
+    "ERROR_REPORT_WEBHOOK", "AUTO_ERROR_REPORT_WEBHOOK",
+)
+
+
+# プロセスの再起動を要求する終了コード (EX_TEMPFAIL)。source_start.sh /
+# source_start_windows.bat はこのコードで終了した場合だけ、待機してから再起動する。
+# 設定ミスなど通常のエラー終了 (1) では再起動しないので、再起動を繰り返し続けることはない。
+# Docker / systemd の restart ポリシー (on-failure 等) でも0以外として再起動される。
+RESTART_EXIT_CODE = 75
+
+
+def terminate_process(exit_code: int = RESTART_EXIT_CODE):
+    """プロセスを終了し、再起動を起動スクリプト/コンテナ/プロセスマネージャに任せる。
+
+    以前は `kill 1` をシェル経由で実行していたが、これは「ボットが PID 1 である」
+    ことを前提にしており、source_start.sh 等で起動した場合は init (PID 1) に
+    シグナルを送ろうとして失敗するか、root なら init に SIGTERM を送ってしまう。
+    また Linux では PID 1 のプロセスはハンドラのないシグナルを無視するため、
+    コンテナ内でも Python がそのまま PID 1 なら SIGTERM では終了しない。
+    """
+    print("🛑 - プロセスを終了します (起動スクリプトまたは実行環境により再起動されます)...", flush=True)
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    finally:
+        os._exit(exit_code)
+
+
+def redact_secrets(text, bot: Optional[BotCore] = None):
+    """ログ・エラーレポートに出す文字列から秘密情報を除去する。
+
+    以前はトークンのマスクが repr(error) を表示する5箇所にコピーされており、
+    Webhook に添付する完全なトラックバックには適用されていなかった。
+    外部へ出す全経路でこの関数を通すこと。
+    """
+
+    if not text or not isinstance(text, str):
+        return text
+
+    secrets = set()
+
+    if bot is not None:
+        try:
+            secrets.update(b.http.token for b in bot.pool.bots)
+        except Exception:
+            pass
+        try:
+            secrets.add(bot.http.token)
+        except Exception:
+            pass
+        try:
+            secrets.update(str(bot.config.get(k) or "") for k in _secret_config_keys)
+        except Exception:
+            pass
+
+    # 短い値を置換すると無関係な文字列まで潰れるため、ある程度の長さがあるものだけ対象にする。
+    for secret in sorted((s for s in secrets if s and len(s) >= 8), key=len, reverse=True):
+        text = text.replace(secret, "[REDACTED]")
+
+    text = token_regex.sub("[REDACTED_TOKEN]", text)
+    text = _webhook_url_regex.sub(r"\1[REDACTED]", text)
+    text = _url_credentials_regex.sub(r"\1[REDACTED]@", text)
+
+    return text
+
 
 class Test:
 

@@ -4,7 +4,10 @@ user_agent
 requests>=2.31.0
 humanize
 motor
-tinymongo
+# tinymongo 1.0.0 (2026-06) 以降、utils/db.py が直接importする tinydb_serialization が
+# 必須依存から extra に移った。extra を付けないと新規インストールで ImportError になる。
+# (0.2.0 → 1.3.1 でデータファイル(JSON)の互換性があることを確認済み)
+tinymongo[serialization]>=1.0.0
 dnspython>=2.6.1
 psutil
 aiofiles
@@ -12,19 +15,13 @@ aiofiles
 aiohttp
 git+https://github.com/zRitsu/jishaku.git@14d2dbd51d61382c687af8d8655f54f41674c0eb
 packaging
-aiosqlite
 yt-dlp[default]>=2025.08.11
 tornado>=6.4.2
-emoji
 urllib3>=2.5.0
 async-timeout
 cachetools
-regex
-syncedlyrics
-pylrc
 rapidfuzz
 ruamel.yaml
-nest_asyncio
 setuptools>=70.0.0; python_version>='3.12'
 curl_cffi
 audioop-lts; python_version>='3.13'

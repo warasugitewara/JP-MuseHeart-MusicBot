@@ -3,17 +3,22 @@ import os
 import pickle
 import time
 
-from aiohttp import ClientSession
 from cachetools import TTLCache
 
+from utils.http_session import SharedSessionMixin
+
 cache_file = "./.lastfm_cache"
+
+# 以前は平文の http:// で、ユーザーのセッションキー (sk) と署名を含むリクエストを
+# 暗号化せずに送信していた。同じエンドポイントは HTTPS でも提供されている。
+LASTFM_API_URL = "https://ws.audioscrobbler.com/2.0/"
 
 class LastFmException(Exception):
     def __init__(self, data: dict):
         self.code = data["error"]
         self.message = data["message"]
         
-class LastFM:
+class LastFM(SharedSessionMixin):
     
     def __init__(self, api_key: str, api_secret: str):
         self.api_key = api_key
@@ -44,19 +49,19 @@ class LastFM:
     
     async def request_lastfm(self, params: dict):
         params["format"] = "json"
-        async with ClientSession() as session:
-            async with session.get("http://ws.audioscrobbler.com/2.0/", params=params) as response:
-                if (data:=await response.json()).get('error'):
-                    raise LastFmException(data)
-                return data
+        session = await self.get_session()
+        async with session.get(LASTFM_API_URL, params=params) as response:
+            if (data:=await response.json()).get('error'):
+                raise LastFmException(data)
+            return data
     
     async def post_lastfm(self, params: dict):
         params["format"] = "json"
-        async with ClientSession() as session:
-            async with session.post("http://ws.audioscrobbler.com/2.0/", params=params) as response:
-                if (data:=await response.json()).get('error'):
-                    raise LastFmException(data)
-                return data
+        session = await self.get_session()
+        async with session.post(LASTFM_API_URL, params=params) as response:
+            if (data:=await response.json()).get('error'):
+                raise LastFmException(data)
+            return data
     
     async def get_token(self):
         data = await self.request_lastfm(

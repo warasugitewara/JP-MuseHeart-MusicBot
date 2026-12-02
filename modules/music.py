@@ -19,7 +19,6 @@ from typing import Union, Optional
 from urllib.parse import urlparse, parse_qs, quote
 
 import aiofiles
-import aiohttp
 import disnake
 from async_timeout import timeout
 from disnake.ext import commands
@@ -42,7 +41,7 @@ from utils.music.interactions import VolumeInteraction, QueueInteraction, Select
 from utils.music.models import LavalinkPlayer, LavalinkTrack, LavalinkPlaylist, PartialTrack, PartialPlaylist, \
     native_sources, CustomYTDL
 from utils.others import check_cmd, send_idle_embed, CustomContext, PlayerControls, queue_track_index, \
-    pool_command, string_to_file, CommandArgparse, music_source_emoji_url, song_request_buttons, \
+    pool_command, string_to_file, redact_secrets, CommandArgparse, music_source_emoji_url, song_request_buttons, \
     select_bot_pool, ProgressBar, update_inter, get_source_emoji_cfg, music_source_emoji
 
 sc_recommended = re.compile(r"https://soundcloud\.com/.*/recommended$")
@@ -114,7 +113,7 @@ class Music(commands.Cog):
                                                          "voicestatus", "setvcstatus", "statusvc", "vcstatus", "stageannounce"],
         description="曲名でチャンネルの自動アナウンス/ステータスシステムを有効にします。",
         cooldown=stage_cd, max_concurrency=stage_mc, extras={"exclusive_cooldown": True},
-        usage="{prefix}{cmd} <placeholders>\nEx: {track.author} - {track.title}"
+        usage="{prefix}{cmd} <テンプレート>\n例: {prefix}{cmd} {track.author} - {track.title}"
     )
     async def setvoicestatus_legacy(self, ctx: CustomContext, *, template = ""):
         await self.set_voice_status.callback(self=self, inter=ctx, template=template)
@@ -463,7 +462,7 @@ class Music(commands.Cog):
     @commands.max_concurrency(1, commands.BucketType.member)
     @pool_command(name="addposition", description="曲をキューの特定の位置に追加します。",
                   aliases=["adp", "addpos"], check_player=False, cooldown=play_cd, max_concurrency=play_mc,
-                  usage="{prefix}{cmd} [位置(番号)] [曲名|リンク]\nEx: {prefix}{cmd} 2 sekai - burn me down")
+                  usage="{prefix}{cmd} [位置(番号)] [曲名|リンク]\n例: {prefix}{cmd} 2 sekai - burn me down")
     async def addpos_legacy(self, ctx: CustomContext, position: int, *, query: str):
 
         if position < 1:
@@ -490,7 +489,7 @@ class Music(commands.Cog):
     @commands.max_concurrency(1, commands.BucketType.member)
     @pool_command(name="play", description="ボイスチャンネルで曲を再生します。", aliases=["p"], check_player=False,
                   cooldown=play_cd, max_concurrency=play_mc, extras={"flags": stage_flags},
-                  usage="{prefix}{cmd} [曲名|リンク]\nEx: {prefix}{cmd} sekai - burn me down")
+                  usage="{prefix}{cmd} [曲名|リンク]\n例: {prefix}{cmd} sekai - burn me down")
     async def play_legacy(self, ctx: CustomContext, *, flags: str = ""):
 
         args, unknown = ctx.command.extras['flags'].parse_known_args(flags.split())
@@ -513,7 +512,7 @@ class Music(commands.Cog):
     @check_voice()
     @pool_command(name="search", description="曲を検索し、結果から選んで再生します。",
                   aliases=["sc"], check_player=False, cooldown=play_cd, max_concurrency=play_mc,
-                  usage="{prefix}{cmd} [曲名]\nEx: {prefix}{cmd} sekai - burn me down")
+                  usage="{prefix}{cmd} [曲名]\n例: {prefix}{cmd} sekai - burn me down")
     async def search_legacy(self, ctx: CustomContext, *, query):
 
         await self.play.callback(self=self, inter=ctx, query=query, position=0, options=False, force_play="no",
@@ -1936,12 +1935,11 @@ class Music(commands.Cog):
                         ) as ydl:
                             playlist_data = await bot.loop.run_in_executor(None, lambda: ydl.extract_info(q, download=False))
 
-                        async with aiohttp.ClientSession() as session:
-                            async with session.get(playlist_data["thumbnails"][0]['url']) as response:
-                                if response.status != 200:
-                                    response.raise_for_status()
+                        async with bot.session.get(playlist_data["thumbnails"][0]['url']) as response:
+                            if response.status != 200:
+                                response.raise_for_status()
 
-                                image_file = disnake.File(fp=BytesIO(await response.read()), filename=f'{playlist_data["id"]}.jpg')
+                            image_file = disnake.File(fp=BytesIO(await response.read()), filename=f'{playlist_data["id"]}.jpg')
 
                         tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnails"][0]['url']
                     except Exception as e:
@@ -2107,7 +2105,7 @@ class Music(commands.Cog):
     @pool_command(name="skip", aliases=["next", "n", "s", "pular", "skipto"], cooldown=skip_back_cd,
                   max_concurrency=skip_back_mc, description=f"現在再生中の曲をスキップします。",
                   extras={"flags": case_sensitive_args}, only_voiced=True,
-                  usage="{prefix}{cmd} <検索語>\nEx: {prefix}{cmd} sekai")
+                  usage="{prefix}{cmd} <検索語>\n例: {prefix}{cmd} sekai")
     async def skip_legacy(self, ctx: CustomContext, *, flags: str = ""):
 
         args, unknown = ctx.command.extras['flags'].parse_known_args(flags.split())
@@ -2425,7 +2423,7 @@ class Music(commands.Cog):
     @has_source()
     @check_voice()
     @pool_command(name="volume", description="音量を調整します。", aliases=["vol", "v"], only_voiced=True,
-                  cooldown=volume_cd, max_concurrency=volume_mc, usage="{prefix}{cmd} [レベル]\nEx: {prefix}{cmd} 50")
+                  cooldown=volume_cd, max_concurrency=volume_mc, usage="{prefix}{cmd} [レベル]\n例: {prefix}{cmd} 50")
     async def volume_legacy(self, ctx: CustomContext, level: int):
 
         if not 4 < level < 151:
@@ -2567,8 +2565,8 @@ class Music(commands.Cog):
     @pool_command(name="seek", aliases=["sk"], description="曲を特定の時間に進める/戻します。",
                   only_voiced=True, cooldown=seek_cd, max_concurrency=seek_mc,
                   usage="{prefix}{cmd} [時間]\n"
-                        "Ex 1: {prefix}{cmd} 10 (時間 0:10)\n"
-                        "Ex 2: {prefix}{cmd} 1:45 (時間 1:45)")
+                        "例1: {prefix}{cmd} 10 (時間 0:10)\n"
+                        "例2: {prefix}{cmd} 1:45 (時間 1:45)")
     async def seek_legacy(self, ctx: CustomContext, *, position: str):
         await self.seek.callback(self=self, inter=ctx, position=position)
 
@@ -2691,7 +2689,7 @@ class Music(commands.Cog):
     @pool_command(
         description=f"リピートモードを選択: 現在の曲 / キュー / 無効 / 回数（数字を使用）。",
         only_voiced=True, cooldown=loop_cd, max_concurrency=loop_mc,
-        usage="{prefix}{cmd} <回数|モード>\nEx 1: {prefix}{cmd} 1\nEx 2: {prefix}{cmd} queue")
+        usage="{prefix}{cmd} <回数|モード>\n例1: {prefix}{cmd} 1\n例2: {prefix}{cmd} queue")
     async def loop(self, ctx: CustomContext, mode: str = None):
 
         if not mode:
@@ -2845,7 +2843,7 @@ class Music(commands.Cog):
     @check_voice()
     @pool_command(name="remove", aliases=["r", "del"], description="キューから特定の曲を削除します。",
                   only_voiced=True, max_concurrency=remove_mc, extras={"flags": case_sensitive_args},
-                  usage="{prefix}{cmd} [曲名]\nEx: {prefix}{cmd} sekai")
+                  usage="{prefix}{cmd} [曲名]\n例: {prefix}{cmd} sekai")
     async def remove_legacy(self, ctx: CustomContext, *, flags: str = ""):
 
         args, unknown = ctx.command.extras['flags'].parse_known_args(flags.split())
@@ -2958,7 +2956,7 @@ class Music(commands.Cog):
     @pool_command(name="rotate", aliases=["rt", "rotacionar"], only_voiced=True,
                   description="キューを指定した曲まで回転させます。",
                   cooldown=queue_manipulation_cd, max_concurrency=remove_mc, extras={"flags": case_sensitive_args},
-                  usage="{prefix}{cmd} [曲名]\nEx: {prefix}{cmd} sekai")
+                  usage="{prefix}{cmd} [曲名]\n例: {prefix}{cmd} sekai")
     async def rotate_legacy(self, ctx: CustomContext, *, flags: str = ""):
 
         args, unknown = ctx.command.extras['flags'].parse_known_args(flags.split())
@@ -3421,7 +3419,7 @@ class Music(commands.Cog):
     @check_voice()
     @pool_command(name="adddj", aliases=["adj"], only_voiced=True,
                   description="現在のプレイヤーセッションのDJリストにメンバーを追加します。",
-                  usage="{prefix}{cmd} [id|名前|@user]\nEx: {prefix}{cmd} @メンバー")
+                  usage="{prefix}{cmd} [id|名前|@メンバー]\n例: {prefix}{cmd} @メンバー")
     async def add_dj_legacy(self, ctx: CustomContext, user: disnake.Member):
         await self.add_dj.callback(self=self, inter=ctx, user=user)
 
@@ -4840,7 +4838,7 @@ class Music(commands.Cog):
                 player = bot.music.players[ctx.guild.id]
                 uptime_info.append(f"**Bot:** {bot.user.mention}\n"
                             f"**Uptime:** <t:{player.uptime}:R>\n"
-                            f"**Canal:** {player.guild.me.voice.channel.mention}")
+                            f"**チャンネル:** {player.guild.me.voice.channel.mention}")
             except KeyError:
                 continue
 
@@ -6346,7 +6344,7 @@ class Music(commands.Cog):
                 embed = disnake.Embed(
                     title="サーバーでエラーが発生しました（song-request）:",
                     timestamp=disnake.utils.utcnow(),
-                    description=f"```py\n{repr(has_exception)[:2030].replace(self.bot.http.token, 'mytoken')}```"
+                    description=f"```py\n{redact_secrets(repr(has_exception), self.bot)[:2030]}```"
                 )
 
                 embed.set_footer(
@@ -6391,7 +6389,7 @@ class Music(commands.Cog):
 
                 await cog.send_webhook(
                     embed=embed,
-                    file=string_to_file(full_error_msg, "error_traceback_songrequest.txt")
+                    file=string_to_file(redact_secrets(full_error_msg, self.bot), "error_traceback_songrequest.txt")
                 )
 
             except:
@@ -6912,13 +6910,13 @@ class Music(commands.Cog):
         if ((dt_now:=datetime.datetime.now()) - node._retry_dt).total_seconds() < 7:
             node._retry_count += 1
         if node._retry_count >= 4:
-            print(f"❌ - {self.bot.user} - [{node.identifier} / v{node.version}] Reconexão cancelada.")
+            print(f"❌ - {self.bot.user} - [{node.identifier} / v{node.version}] 再接続を中止しました。")
             node._retry_count = 0
             return
         else:
             node._retry_dt = dt_now
 
-        print(f"⚠️ - {self.bot.user} - [{node.identifier} / v{node.version}] Conexão perdida - reconectando em {int(backoff)} segundos.")
+        print(f"⚠️ - {self.bot.user} - [{node.identifier} / v{node.version}] 接続が切断されました - {int(backoff)}秒後に再接続します。")
 
         while True:
 
@@ -7766,9 +7764,15 @@ class Music(commands.Cog):
 
             data = await self.error_report_queue.get()
 
-            async with aiohttp.ClientSession() as session:
-                webhook = disnake.Webhook.from_url(self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"], session=session)
+            # 送信失敗で例外が抜けるとこのループ自体が終了し、以降のレポートが
+            # 溜まり続けるだけになるため、失敗はログに残して継続する。
+            try:
+                webhook = disnake.Webhook.from_url(self.bot.config["AUTO_ERROR_REPORT_WEBHOOK"], session=self.bot.session)
                 await webhook.send(username=self.bot.user.display_name, avatar_url=self.bot.user.display_avatar.url, **data)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                traceback.print_exc()
 
             await asyncio.sleep(15)
 

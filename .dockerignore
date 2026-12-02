@@ -27,3 +27,8 @@ Lavalink.jar
 plugins
 .tempjar
 .app_commands_sync_data
+
+# 実行に不要なもの
+.github
+tests
+docs

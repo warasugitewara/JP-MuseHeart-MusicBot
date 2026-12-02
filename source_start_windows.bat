@@ -16,5 +16,13 @@ if not exist venv (
     call "venv\Scripts\activate"
 )
 
+rem The bot exits with code 75 when it requests a restart (e.g. Discord rate limit).
+rem Keep in sync with RESTART_EXIT_CODE in utils/others.py.
+:start
 python main.py
+if errorlevel 75 if not errorlevel 76 (
+    echo The bot requested a restart. Restarting in 120 seconds...
+    timeout /t 120
+    goto start
+)
 pause

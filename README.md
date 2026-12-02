@@ -67,7 +67,7 @@
 
 | 要件 | 説明 |
 |------|------|
-| **Python** | 3.10以上（3.11を推奨） ([Microsoft Store](https://apps.microsoft.com/store/detail/9PJPW5LDXLZ5) / [公式サイト](https://www.python.org/downloads/)) |
+| **Python** | 3.11以上（3.12 / 3.13を推奨） ([Microsoft Store](https://apps.microsoft.com/store/detail/9PJPW5LDXLZ5) / [公式サイト](https://www.python.org/downloads/))<br>※ 3.10 は 2026年10月にサポート終了し、yt-dlp などの最新版がインストールできません |
 | **Git** | [ダウンロード](https://git-scm.com/downloads)（ポータブル版は不可） |
 | **JDK 17以上** | [ダウンロード](https://www.azul.com/downloads)（Windows/Linuxは自動ダウンロード） |
 
@@ -269,7 +269,10 @@ YouTubeが再生できない場合は、先に
 
 ## 📜 ライセンス
 
-このプロジェクトは元のリポジトリの[ライセンス](/LICENSE)に従います。
+このプロジェクトは元のリポジトリの[ライセンス](/LICENSE)（GPL-2.0-only）に従います。
+
+- 著作権表示・本家からの変更の告知・第三者ソフトウェアのライセンス: [NOTICE.md](NOTICE.md)
+- ボットが扱うデータと外部送信先（運用者向けプライバシーポリシーのひな形）: [PRIVACY.md](PRIVACY.md)
 
 ---
 

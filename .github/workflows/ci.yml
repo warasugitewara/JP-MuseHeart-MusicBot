@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 は依存ライブラリ (yt-dlp, tornado, pymongo 等) の最新版が要求する最低バージョン。
+        # 3.13 は Docker イメージ (.Dockerfile) で使うバージョン。
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: 依存関係のインストール
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff
+
+      - name: 構文チェック
+        run: python -m compileall -q -x '/(venv|\.venv)/' .
+
+      - name: BOM 検出
+        run: |
+          if grep -rlI --include='*.py' $'^\xEF\xBB\xBF' .; then
+            echo "::error::BOM 付きの Python ファイルがあります"
+            exit 1
+          fi
+
+      - name: Lint (構文エラー・未定義名などの致命的な問題のみ)
+        run: ruff check .
+
+      - name: 全モジュールの import
+        run: |
+          python - <<'PY'
+          import glob, importlib, pkgutil
+          mods = ["utils.client", "web_app", "config_loader"]
+          mods += ["modules." + m.name for m in pkgutil.iter_modules(["modules"])]
+          mods += [p[:-3].replace("/", ".") for p in glob.glob("utils/music/skins/*/*.py")]
+          for m in mods:
+              importlib.import_module(m)
+          print(f"{len(mods)} modules imported")
+          PY
+
+      - name: テスト
+        run: python -m unittest discover -s tests -t . -v
