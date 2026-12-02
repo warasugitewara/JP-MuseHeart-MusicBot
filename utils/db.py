@@ -227,7 +227,9 @@ class LocalDatabase(BaseDB):
         return data
 
     async def query_data(self, db_name: str, collection: str, filter: dict = None, limit=500) -> list:
-        return self._connect[collection][db_name].find(filter or {})
+        # MongoDatabase と同様にリストで返す。カーソルのままだと json.dumps できず、
+        # fixfavs コマンドがローカルDB使用時に必ず TypeError になっていた。
+        return list(self._connect[collection][db_name].find(filter or {}))
 
     async def delete_data(self, id_, db_name: str, collection: str):
         try:

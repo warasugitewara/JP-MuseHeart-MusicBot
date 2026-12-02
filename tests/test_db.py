@@ -46,6 +46,13 @@ class LocalDatabaseTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(docs), 1)
         self.assertEqual(docs[0]["custom_prefix"], "2")
 
+    async def test_query_data_is_json_serializable(self):
+        data = await self.get(5)
+        await self.save(5, data)
+        docs = await self.db.query_data(DBModel.users, "global")
+        self.assertIsInstance(docs, list)
+        json.dumps(docs)
+
     async def test_version_migration(self):
         data = await self.get(3)
         data["custom_prefix"] = "x"
