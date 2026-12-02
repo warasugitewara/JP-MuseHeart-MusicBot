@@ -1494,7 +1494,7 @@ youtube-source 自動更新、SHA-256 検証、jabba スクリプトのコミッ
 | R-1 Spotify の永久ハング | ✅ `a0a61f6`（Lock + try/finally、401 再試行の上限、キャッシュを作成時から 0600） |
 | R-5 リモートURLのパース | ✅ `d939da5` |
 | R-6 RPC サーバー | ✅ `f9da225`（ボット登録の共有シークレット、セッション乗っ取り防止、未認証接続からの配信遮断、HTML エスケープ、入力検証、Origin 制限の設定）。Origin 制限は RPC アプリ互換のため既定では無効 |
-| R-9 `kill 1` | ✅ `d939da5`（`os._exit(1)` で終了し再起動は実行環境に任せる） |
+| R-9 `kill 1` | ✅ `d939da5`（`os._exit` で確実に終了）。終了コードは再起動要求を表す75とし、`source_start.sh` / `source_start_windows.bat` はこのコードのときだけ待機後に再起動する（Codex レビューの指摘を受けて追加。起動スクリプトにループがないと、1台の 429 で全ボットが停止したままになるため） |
 | R-13 ClientSession の使い捨て | ✅ 頻度の高い経路（Deezer / Spotify / Last.fm / Uptime Kuma / Webhook）は対応。起動時・オーナー専用の単発経路は影響が小さいため残した |
 | R-14 / L-10 秘密情報のマスク | ✅ `889b364`（`redact_secrets()` に集約し、Webhook 添付のトレースバックにも適用） |
 | R-16 ポルトガル語 | ✅ `065e369`（pt_BR の Localized データとエイリアスは意図的なので残した） |

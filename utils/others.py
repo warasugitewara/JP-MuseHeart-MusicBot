@@ -35,17 +35,23 @@ _secret_config_keys = (
 )
 
 
-def terminate_process(exit_code: int = 1):
-    """プロセスを終了し、再起動はコンテナ/プロセスマネージャに任せる。
+# プロセスの再起動を要求する終了コード (EX_TEMPFAIL)。source_start.sh /
+# source_start_windows.bat はこのコードで終了した場合だけ、待機してから再起動する。
+# 設定ミスなど通常のエラー終了 (1) では再起動しないので、再起動を繰り返し続けることはない。
+# Docker / systemd の restart ポリシー (on-failure 等) でも0以外として再起動される。
+RESTART_EXIT_CODE = 75
+
+
+def terminate_process(exit_code: int = RESTART_EXIT_CODE):
+    """プロセスを終了し、再起動を起動スクリプト/コンテナ/プロセスマネージャに任せる。
 
     以前は `kill 1` をシェル経由で実行していたが、これは「ボットが PID 1 である」
     ことを前提にしており、source_start.sh 等で起動した場合は init (PID 1) に
     シグナルを送ろうとして失敗するか、root なら init に SIGTERM を送ってしまう。
     また Linux では PID 1 のプロセスはハンドラのないシグナルを無視するため、
     コンテナ内でも Python がそのまま PID 1 なら SIGTERM では終了しない。
-    0以外の終了コードで確実に終了し、restart ポリシー等による再起動を促す。
     """
-    print("🛑 - プロセスを終了します (再起動は実行環境に任せます)...", flush=True)
+    print("🛑 - プロセスを終了します (起動スクリプトまたは実行環境により再起動されます)...", flush=True)
     try:
         sys.stdout.flush()
         sys.stderr.flush()
