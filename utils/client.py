@@ -72,7 +72,9 @@ class BotPool:
     song_select_cooldown = commands.CooldownMapping.from_cooldown(rate=2, per=15, type=commands.BucketType.member)
 
     def __init__(self):
-        self.user_prefix_cache = {}
+        # メッセージを送った全ユーザー分が溜まり続けないよう上限と有効期限を設ける
+        # (期限切れ後はDB側のキャッシュ/DBから再取得される)。
+        self.user_prefix_cache = TTLCache(maxsize=20000, ttl=3600)
         self.guild_prefix_cache = {}
         self.mongo_database: Optional[MongoDatabase] = None
         self.local_database: Optional[LocalDatabase] = None
