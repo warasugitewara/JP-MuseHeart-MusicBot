@@ -4,7 +4,6 @@
 import asyncio
 import os
 import pickle
-import shutil
 import traceback
 import zlib
 from base64 import b64decode, b64encode
@@ -722,20 +721,31 @@ class PlayerSession(commands.Cog):
         except FileNotFoundError:
             return guild_data
 
-        for file_content in files:
+        guild_ids = {f.rsplit(".", 1)[0] for f in files if f.endswith((".pkl", ".bak"))}
 
-            if not file_content.endswith(".pkl"):
-                continue
+        for guild_id in guild_ids:
 
-            guild_id = file_content[:-4]
+            data = None
 
-            async with aiofiles.open(f'./local_database/player_sessions/{self.bot.user.id}/{guild_id}.pkl', 'rb') as f:
-                file_content = await f.read()
+            # 1ファイルが壊れていると (書き込み中のクラッシュ等)、以前は pickle.loads の例外で
+            # 全サーバーの復元が中断していた。ファイル単位で扱い、旧形式の .bak にも
+            # フォールバックする。
+            for ext in (".pkl", ".bak"):
+                path = f'./local_database/player_sessions/{self.bot.user.id}/{guild_id}{ext}'
                 try:
-                    file_content = zlib.decompress(file_content)
-                except zlib.error:
-                    pass
-                data = pickle.loads(file_content)
+                    async with aiofiles.open(path, 'rb') as f:
+                        file_content = await f.read()
+                    try:
+                        file_content = zlib.decompress(file_content)
+                    except zlib.error:
+                        pass
+                    data = pickle.loads(file_content)
+                    break
+                except FileNotFoundError:
+                    continue
+                except Exception as e:
+                    print(f"⚠️ - {self.bot.user} - プレイヤーセッションの読み込みに失敗しました: {path} | {repr(e)}")
+                    continue
 
             if data:
                 guild_data.append(data)
@@ -747,7 +757,10 @@ class PlayerSession(commands.Cog):
             id_=str(id_),
             data={"data": b64encode(zlib.compress(pickle.dumps(data))).decode('utf-8')},
             collection="player_sessions",
-            db_name=str(self.bot.user.id)
+            db_name=str(self.bot.user.id),
+            # 起動時の復元でしか読まないため、圧縮済みの大きなデータをメモリ上の
+            # キャッシュに保持しない (以前は DBCACHE_SIZE 件まで溜まっていた)。
+            use_cache=False,
         )
 
     async def save_session_local(self, id_: Union[int, str], data: dict):
@@ -757,21 +770,25 @@ class PlayerSession(commands.Cog):
 
         path = f'./local_database/player_sessions/{self.bot.user.id}/{id_}'
 
-        try:
-            async with aiofiles.open(f"{path}.pkl", "wb") as f:
-                await f.write(zlib.compress(pickle.dumps(data)))
-        except Exception:
-            traceback.print_exc()
-            try:
-                os.rename(f"{path}.bak", f"{path}.pkl")
-            except:
-                pass
-            return
+        # pickle 化は (ループ側で更新され得るオブジェクトを参照するため) イベントループ上で行い、
+        # 圧縮と書き込みはスレッドで行う。
+        raw = pickle.dumps(data)
+
+        def write():
+            # 一時ファイルへ書いてから置き換えることで、書き込み中にクラッシュしても
+            # 壊れた .pkl が残らないようにする。以前は .pkl に直接書いた後に毎回 .bak へ
+            # 丸ごとコピーしており、保存ごとに書き込み量が倍になっていた。
+            tmp_path = f"{path}.pkl.tmp"
+            with open(tmp_path, "wb") as f:
+                f.write(zlib.compress(raw))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, f"{path}.pkl")
+            with suppress(FileNotFoundError):
+                os.remove(f"{path}.bak")
 
         try:
-            shutil.copy(f'{path}.pkl', f'{path}.bak')
-        except FileNotFoundError:
-            pass
+            await asyncio.get_running_loop().run_in_executor(None, write)
         except Exception:
             traceback.print_exc()
 
@@ -800,7 +817,7 @@ class PlayerSession(commands.Cog):
                                                        collection="player_sessions")
 
     def delete_data_local(self, id_: Union[LavalinkPlayer, int]):
-        for ext in ('.pkl', '.bak'):
+        for ext in ('.pkl', '.bak', '.pkl.tmp'):
             try:
                 os.remove(f'./local_database/player_sessions/{self.bot.user.id}/{id_}{ext}')
             except FileNotFoundError:

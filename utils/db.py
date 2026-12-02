@@ -322,9 +322,10 @@ class MongoDatabase(BaseDB):
         return data
 
     async def update_data(self, id_, data: dict, *, db_name: Union[DBModel.guilds, DBModel.users, str],
-                          collection: str, default_model: dict = None):
+                          collection: str, default_model: dict = None, use_cache: bool = True):
 
-        self.cache[f"{collection}:{db_name}:{id_}"] = data
+        if use_cache:
+            self.cache[f"{collection}:{db_name}:{id_}"] = data
 
         try:
             del data["_id"]

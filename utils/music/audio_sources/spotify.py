@@ -13,9 +13,9 @@ from tempfile import gettempdir
 from typing import Optional, TYPE_CHECKING, Union
 from urllib.parse import quote
 
-from aiohttp import ClientSession, ClientTimeout
 from rapidfuzz import fuzz
 
+from utils.http_session import SharedSessionMixin
 from utils.music.converters import fix_characters, URL_REG
 from utils.music.errors import GenericError
 from utils.music.models import LavalinkTrack, LavalinkPlaylist
@@ -31,7 +31,7 @@ spotify_regex_w_user = re.compile("https://open.spotify.com?.+(album|playlist|ar
 spotify_cache_file = os.path.join(gettempdir(), ".spotify_cache.json")
 
 
-class SpotifyClient:
+class SpotifyClient(SharedSessionMixin):
 
     def __init__(self, client_id: Optional[str] = None, client_secret: Optional[str] = None, playlist_extra_page_limit: int = 0):
 
@@ -53,7 +53,6 @@ class SpotifyClient:
         self.type = "api"
         self.token_refresh = False
         self._token_lock = asyncio.Lock()
-        self._session: Optional[ClientSession] = None
         self.playlist_extra_page_limit = playlist_extra_page_limit
 
         try:
@@ -61,17 +60,6 @@ class SpotifyClient:
                 self.spotify_cache = json.load(f)
         except FileNotFoundError:
             pass
-
-    async def get_session(self) -> ClientSession:
-        # 以前はリクエストごとに ClientSession を作り直しており、プレイリスト展開の
-        # ように短時間に何度も呼ぶ経路で毎回 TCP/TLS 接続をやり直していた。
-        if self._session is None or self._session.closed:
-            self._session = ClientSession(timeout=ClientTimeout(total=30))
-        return self._session
-
-    async def close(self):
-        if self._session and not self._session.closed:
-            await self._session.close()
 
     async def request(self, path: str, params: dict = None, _retry_auth: bool = True):
 

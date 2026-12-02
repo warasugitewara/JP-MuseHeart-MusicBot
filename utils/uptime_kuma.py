@@ -13,11 +13,12 @@ async def kuma_heartbeat():
 
     print("[KUMA] ハートビート開始")
     timeout = aiohttp.ClientTimeout(total=10)
-    while True:
-        try:
-            async with aiohttp.ClientSession(timeout=timeout) as session:
+    # 60秒ごとにセッションを作り直すと毎回 TCP/TLS 接続が発生するため、使い回す。
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        while True:
+            try:
                 async with session.get(push_url):
                     pass
-        except Exception as e:
-            print(f"[KUMA] heartbeat failed: {type(e).__name__}")
-        await asyncio.sleep(60)
+            except Exception as e:
+                print(f"[KUMA] heartbeat failed: {type(e).__name__}")
+            await asyncio.sleep(60)

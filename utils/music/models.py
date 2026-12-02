@@ -2906,14 +2906,23 @@ class LavalinkPlayer(wavelink.Player):
             if not self.text_channel or not self.controller_mode:
                 pass
 
-            elif self.auto_update and not self.current.is_stream:
+            elif self.auto_update and self.current and not self.current.is_stream:
 
                 await asyncio.sleep(self.auto_update)
+
+                # 一時停止中は進捗バーが変わらないため、他の更新要求がなければ
+                # メッセージを編集しない (以前は停止中も auto_update 秒ごとに
+                # Discord API でメッセージを編集し続けていた)。
+                # 以前は self.current が None の時に AttributeError でこのタスク自体が終了していた。
+                if self.paused and not self.update:
+                    continue
 
                 try:
                     await self.invoke_np()
                 except:
                     traceback.print_exc()
+                else:
+                    self.update = False
 
                 continue
 

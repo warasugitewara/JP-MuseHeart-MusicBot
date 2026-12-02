@@ -5,10 +5,10 @@ import re
 from typing import Optional
 from urllib.parse import quote
 
-from aiohttp import ClientSession
 from cachetools import TTLCache
 from rapidfuzz import fuzz
 
+from utils.http_session import SharedSessionMixin
 from utils.music.converters import fix_characters, URL_REG
 from utils.music.errors import GenericError
 from utils.music.models import LavalinkTrack, LavalinkPlaylist
@@ -17,7 +17,7 @@ from utils.music.track_encoder import encode_track
 deezer_regex = re.compile(r"(https?://)?(www\.)?deezer\.com/(?P<countrycode>[a-zA-Z]{2}/)?(?P<type>track|album|playlist|artist|profile)/(?P<identifier>[0-9]+)")
 
 
-class DeezerClient:
+class DeezerClient(SharedSessionMixin):
 
     base_url = "https://api.deezer.com"
     
@@ -26,12 +26,12 @@ class DeezerClient:
 
     async def request(self, path: str, params: dict = None):
 
-        async with ClientSession() as session:
-            async with session.get(f"{self.base_url}/{path}", params=params) as response:
-                if response.status == 200:
-                    return await response.json()
-                else:
-                    response.raise_for_status()
+        session = await self.get_session()
+        async with session.get(f"{self.base_url}/{path}", params=params) as response:
+            if response.status == 200:
+                return await response.json()
+            else:
+                response.raise_for_status()
 
     async def get_track_info(self, track_id):
         return await self.request(path=f"track/{track_id}")
@@ -113,11 +113,11 @@ class DeezerClient:
                 return tracks
 
         if url.startswith("https://deezer.page.link/"):
-            async with ClientSession() as session:
-                async with session.get(url, allow_redirects=False) as r:
-                    if 'location' not in r.headers:
-                        raise GenericError("**指定されたリンクの結果を取得できませんでした...**")
-                    url = str(r.headers["location"])
+            session = await self.get_session()
+            async with session.get(url, allow_redirects=False) as r:
+                if 'location' not in r.headers:
+                    raise GenericError("**指定されたリンクの結果を取得できませんでした...**")
+                url = str(r.headers["location"])
 
         url_type, url_id = matches.groups()[-2:]
 
