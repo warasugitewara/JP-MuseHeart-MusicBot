@@ -67,7 +67,7 @@
 
 | 要件 | 説明 |
 |------|------|
-| **Python** | 3.10以上（3.11を推奨） ([Microsoft Store](https://apps.microsoft.com/store/detail/9PJPW5LDXLZ5) / [公式サイト](https://www.python.org/downloads/)) |
+| **Python** | 3.11以上（3.12 / 3.13を推奨） ([Microsoft Store](https://apps.microsoft.com/store/detail/9PJPW5LDXLZ5) / [公式サイト](https://www.python.org/downloads/))<br>※ 3.10 は 2026年10月にサポート終了し、yt-dlp などの最新版がインストールできません |
 | **Git** | [ダウンロード](https://git-scm.com/downloads)（ポータブル版は不可） |
 | **JDK 17以上** | [ダウンロード](https://www.azul.com/downloads)（Windows/Linuxは自動ダウンロード） |
 
