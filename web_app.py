@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
+import secrets
 from os import environ
 from traceback import print_exc
 from typing import TYPE_CHECKING, Optional
@@ -14,6 +16,7 @@ import tornado.ioloop
 import tornado.web
 import tornado.websocket
 from packaging import version
+from tornado.escape import xhtml_escape
 
 from config_loader import load_config
 
@@ -26,6 +29,33 @@ users_ws = {}
 bots_ws = []
 
 minimal_version = version.parse("2.6.1")
+
+# ボット接続 (全ユーザーのRPCデータを受信できる特権接続) を識別する共有シークレット。
+# 以前はクライアントが送る "bot": true を無検証で信用しており、誰でもボットを
+# 名乗って全ユーザーの再生情報を受信できた。
+# RPC_BOT_SECRET が未設定の場合は起動ごとにランダムな値を生成する。同一プロセス内の
+# 内蔵RPCサーバーと WSClient はこの値を共有するため、通常構成では設定不要。
+# 別ホストのボットを同じRPCサーバーに接続する場合のみ、両方に同じ値を設定する。
+_runtime_bot_secret = secrets.token_urlsafe(32)
+
+
+def get_rpc_bot_secret(config: Optional[dict]) -> str:
+    try:
+        return str(config.get("RPC_BOT_SECRET") or "") or _runtime_bot_secret
+    except AttributeError:
+        return _runtime_bot_secret
+
+
+def _secure_equals(a: str, b: str) -> bool:
+    # compare_digest は非ASCIIの str を受け付けないため bytes で比較する。
+    return secrets.compare_digest(str(a).encode("utf-8"), str(b).encode("utf-8"))
+
+
+def is_local_request(request) -> bool:
+    try:
+        return ipaddress.ip_address(request.remote_ip).is_loopback
+    except ValueError:
+        return False
 
 class IndexHandler(tornado.web.RequestHandler):
 
@@ -76,8 +106,15 @@ class IndexHandler(tornado.web.RequestHandler):
 
         kwargs = {}
 
+        # 例外文字列は内部情報を含み得るため、ローカルからのアクセス時のみ表示する。
+        # また値は生のHTMLとして出力されるためエスケープする。
+        show_details = is_local_request(self.request)
+
         for identifier, exception in self.pool.failed_bots.items():
-            failed_bots.append(f"<tr><td>{identifier}</td><td>{exception}</td></tr>")
+            if show_details:
+                failed_bots.append(f"<tr><td>{xhtml_escape(str(identifier))}</td><td>{xhtml_escape(str(exception))}</td></tr>")
+            else:
+                failed_bots.append(f"<tr><td>{xhtml_escape(str(identifier))}</td></tr>")
 
         for bot in sorted(self.pool.bots, key=lambda b: len(b.guilds)):
 
@@ -88,10 +125,10 @@ class IndexHandler(tornado.web.RequestHandler):
                     f"<tr><td><img src=\"{avatar}\" width=128 weight=128></img></td>\n"
                     "<td style=\"padding-top: 10px ; padding-bottom: 10px; padding-left: 10px; padding-right: 10px\">"
                     f"追加:<br><a href=\"{disnake.utils.oauth_url(bot.user.id, permissions=disnake.Permissions(bot.config['INVITE_PERMISSIONS']), scopes=('bot', 'applications.commands'), **kwargs)}\" "
-                    f"rel=\"nofollow\" target=\"_blank\">{bot.user}</a>" + (f"<br>サーバー数: {guilds}" if guilds else "") + "</td></tr>"
+                    f"rel=\"nofollow\" target=\"_blank\">{xhtml_escape(str(bot.user))}</a>" + (f"<br>サーバー数: {guilds}" if guilds else "") + "</td></tr>"
                 )
             else:
-                pending_bots.append(f"<tr><td>{bot.identifier}</td></tr>")
+                pending_bots.append(f"<tr><td>{xhtml_escape(str(bot.identifier))}</td></tr>")
 
         if ready_bots:
             msg += f"\n<p style=\"font-size:20px\">利用可能なボット:</p>" \
@@ -126,7 +163,7 @@ class IndexHandler(tornado.web.RequestHandler):
         if self.config["ENABLE_RPC_AUTH"]:
             msg += f"\nアプリに設定するトークンを取得することを忘れないでください。/rich_presence コマンドを使用してトークンを取得できます。\n<br><br>"
 
-        msg += f"\nデフォルトプレフィックス: {self.pool.config['DEFAULT_PREFIX']}<br><br>"
+        msg += f"\nデフォルトプレフィックス: {xhtml_escape(str(self.pool.config['DEFAULT_PREFIX']))}<br><br>"
 
         if self.pool.commit:
             msg += f"\n現在のコミット: <a href=\"{self.pool.remote_git_url}/commit/{self.pool.commit}\" target=\"_blank\">{self.pool.commit[:7]}</a>"
@@ -144,14 +181,48 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
         self.blocked = False
         self.auth_enabled = False
 
+    def initialize(self, config: Optional[dict] = None):
+        self.config = config or {}
+
+    def reject(self, reason: str):
+        try:
+            self.write_message(json.dumps({"op": "disconnect", "reason": reason}))
+        except tornado.websocket.WebSocketClosedError:
+            pass
+        self.close(code=4200)
+
     def on_message(self, message):
 
-        data = json.loads(message)
+        # 以前は不正なフレームで例外がそのまま抜けていた。
+        try:
+            data = json.loads(message)
+        except (TypeError, ValueError):
+            self.reject("不正なデータです。")
+            return
+
+        if not isinstance(data, dict):
+            self.reject("不正なデータです。")
+            return
 
         ws_id = data.get("user_ids")
         bot_id = data.get("bot_id")
         token = data.pop("token", "") or ""
-        app_version = version.parse(data.get("version", "0"))
+        bot_secret = data.pop("bot_secret", "") or ""
+
+        if not isinstance(token, str) or not isinstance(bot_secret, str):
+            self.reject("不正なデータです。")
+            return
+
+        try:
+            app_version = version.parse(str(data.get("version", "0")))
+        except version.InvalidVersion:
+            app_version = version.parse("0")
+
+        if bot_id and not ws_id and not self.bot_ids:
+            # ボット→ユーザー方向の配信は、認証済みのボット接続からのみ受け付ける
+            # (以前は任意の接続から任意のユーザーへデータを送り込めた)。
+            return
+
         self.auth_enabled = data.pop("auth_enabled", False)
 
         if not ws_id:
@@ -166,7 +237,8 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
 
                 if self.auth_enabled:
 
-                    if users_ws[data["user"]].token != token:
+                    # 定時間比較でトークンを推測する手がかりを与えない。
+                    if not _secure_equals(users_ws[data["user"]].token, token):
 
                         if users_ws[data["user"]].blocked:
                             return
@@ -196,12 +268,23 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
 
             return
 
+        if not isinstance(ws_id, list) or not all(isinstance(i, int) for i in ws_id):
+            self.reject("ユーザーIDの形式が不正です。")
+            return
+
         is_bot = data.pop("bot", False)
 
         if is_bot:
+
+            if not _secure_equals(bot_secret, get_rpc_bot_secret(self.config)):
+                print(f"🚫 - ボット接続を拒否しました (シークレット不一致): {ws_id} {self.request.remote_ip}")
+                self.reject("ボット接続の認証に失敗しました。RPC_BOT_SECRET を確認してください。")
+                return
+
             print(f"🤖 - 新しい接続 - Bot: {ws_id} {self.request.remote_ip}")
             self.bot_ids = ws_id
-            bots_ws.append(self)
+            if self not in bots_ws:
+                bots_ws.append(self)
             return
 
         if app_version < minimal_version:
@@ -221,17 +304,33 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
             self.close(code=4200)
             return
 
+        # トークン認証を使っている既存セッションは、同じトークンを持つ接続でしか
+        # 置き換えられないようにする。以前は任意のユーザーIDを名乗るだけで
+        # 正規ユーザーの接続を切断して乗っ取れた。
+        for u_id in ws_id:
+            current = users_ws.get(u_id)
+            if current is not None and current is not self and current.token and \
+                    not _secure_equals(current.token, token):
+                self.reject("このユーザーは別のトークンで既に接続されています。")
+                return
+
         self.user_ids = ws_id
 
         print("\n".join(f"👤 - 新しい接続 - ユーザー: {u}" for u in self.user_ids))
 
         for u_id in ws_id:
             try:
-                users_ws[u_id].write_message(json.dumps({"op": "disconnect",
-                                               "reason": "別の場所で新しいセッションが開始されました..."}))
-                users_ws[u_id].close(code=4200)
-            except:
+                current = users_ws[u_id]
+            except KeyError:
                 pass
+            else:
+                if current is not self:
+                    try:
+                        current.write_message(json.dumps({"op": "disconnect",
+                                                          "reason": "別の場所で新しいセッションが開始されました..."}))
+                        current.close(code=4200)
+                    except Exception:
+                        pass
             users_ws[u_id] = self
 
         self.token = token
@@ -244,17 +343,22 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
                 print(f"🤖 - ボット {w.bot_ids} のRPCデータ処理中にエラーが発生しました: {repr(e)}")
 
     def check_origin(self, origin: str):
-        return True
+        # RPCアプリはブラウザではないため、既定では従来どおり全て許可する。
+        # RPC_ALLOWED_ORIGINS (空白区切り) を設定すると、ブラウザ由来の接続
+        # (Cross-Site WebSocket Hijacking) をその一覧に制限できる。
+        allowed = str(self.config.get("RPC_ALLOWED_ORIGINS") or "").split()
+        if not allowed:
+            return True
+        return origin in allowed
 
     def on_close(self):
 
         if self.user_ids:
             print("\n".join(f"👤 - 接続終了 - ユーザー: {u}" for u in self.user_ids))
             for u_id in self.user_ids:
-                try:
+                # 後から同じIDで接続した別セッションを消さないようにする。
+                if users_ws.get(u_id) is self:
                     del users_ws[u_id]
-                except KeyError:
-                    continue
             return
 
         if not self.bot_ids:
@@ -272,7 +376,7 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
                     continue
 
                 try:
-                    w.write_message(data)
+                    w.write_message(json.dumps(data))
                 except Exception as e:
                     print(
                         f"👤 - ユーザー [{', '.join(str(i) for i in w.user_ids)}] のRPCデータ処理中にエラーが発生しました: {repr(e)}")
@@ -333,7 +437,8 @@ class WSClient:
             print("🌐 - RPCサーバーへの接続をスキップしました: ボットリストが空です...")
             return
 
-        await self.send({"user_ids": list(bot_ids), "bot": True, "auth_enabled": self.pool.config["ENABLE_RPC_AUTH"]})
+        await self.send({"user_ids": list(bot_ids), "bot": True, "auth_enabled": self.pool.config["ENABLE_RPC_AUTH"],
+                         "bot_secret": get_rpc_bot_secret(self.pool.config)})
 
         await asyncio.sleep(1)
 
@@ -399,7 +504,13 @@ class WSClient:
                 print(f"🌐 - RPC Websocketが終了しました: {message.extra}")
                 return
 
-            data = json.loads(message.data)
+            try:
+                data = json.loads(message.data)
+            except (TypeError, ValueError):
+                continue
+
+            if not isinstance(data, dict):
+                continue
 
             users: list = data.get("user_ids")
 
@@ -432,7 +543,7 @@ def run_app(pool: BotPool, message: str = "", config: dict = None):
 
     app = tornado.web.Application([
         (r'/', IndexHandler, {'pool': pool, 'message': message, 'config': config}),
-        (r'/ws', WebSocketHandler),
+        (r'/ws', WebSocketHandler, {'config': config}),
     ])
 
     app.listen(port=config.get("PORT") or environ.get("PORT", 80))

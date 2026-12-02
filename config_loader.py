@@ -94,6 +94,8 @@ DEFAULT_CONFIG = {
     "RPC_PUBLIC_URL": "",
     "ENABLE_RPC_COMMAND": False,
     "ENABLE_RPC_AUTH": False,
+    "RPC_BOT_SECRET": "",
+    "RPC_ALLOWED_ORIGINS": "",
 
     ##################################################
     ### Sistema de música - Local lavalink stuffs: ###
