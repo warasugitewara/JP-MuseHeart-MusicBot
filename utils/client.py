@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import pickle
+import re
 import subprocess
 import traceback
 from configparser import ConfigParser
@@ -15,6 +16,7 @@ from copy import deepcopy
 from importlib import import_module
 from subprocess import check_output
 from typing import Optional, Union, List, Dict
+from urllib.parse import urlsplit, urlunsplit
 
 import aiofiles
 import aiohttp
@@ -39,13 +41,50 @@ from utils.music.local_lavalink import run_lavalink
 from utils.music.models import music_mode, LavalinkPlayer, LavalinkPlaylist, LavalinkTrack, PartialTrack, \
     native_sources, CustomYTDL
 from utils.music.remote_lavalink_serverlist import get_lavalink_servers
-from utils.others import CustomContext, token_regex, sort_dict_recursively
+from utils.others import CustomContext, token_regex, sort_dict_recursively, terminate_process
 from utils.owner_panel import PanelView
 from web_app import WSClient, start
 
 if os.name != "nt":
     import uvloop
     asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+
+def normalize_git_url(url: str) -> str:
+    """git のリモートURLを、/about やWebページに表示できるブラウザ用URLにする。
+
+    - https://user:token@host/... の認証情報を除去する (そのまま表示するとトークンが漏れる)
+    - git@host:owner/repo や ssh://git@host/owner/repo を https://host/owner/repo に変換する
+    - http(s) 以外 (ローカルパス等) は表示に使えないため空にする
+    """
+    url = (url or "").strip()
+
+    if not url:
+        return ""
+
+    if (m := re.fullmatch(r"[\w.-]+@([\w.-]+):(?!//)(.+)", url)):
+        url = f"https://{m.group(1)}/{m.group(2)}"
+
+    parsed = urlsplit(url)
+
+    from_ssh = parsed.scheme == "ssh"
+
+    if from_ssh:
+        parsed = parsed._replace(scheme="https")
+    elif parsed.scheme not in ("http", "https"):
+        return ""
+
+    netloc = parsed.hostname or ""
+    # SSHのポートはWeb用のURLには使えないため引き継がない。
+    if not from_ssh and parsed.port and parsed.port != {"http": 80, "https": 443}[parsed.scheme]:
+        netloc += f":{parsed.port}"
+
+    url = urlunsplit((parsed.scheme, netloc, parsed.path.rstrip("/"), "", ""))
+
+    if url.endswith(".git"):
+        url = url[:-4]
+
+    return url
+
 
 class BotPool:
 
@@ -271,7 +310,7 @@ class BotPool:
 
                 await asyncio.sleep(5)
 
-                await asyncio.create_subprocess_shell("kill 1")
+                terminate_process()
 
                 return
 
@@ -674,19 +713,18 @@ class BotPool:
         except:
             self.commit = None
 
+        # 以前は `git remote -v` の1行目を [7:] で切り出していたため、リモート名が
+        # "origin" 以外 (6文字以外) だとURLが欠け、".git" の置換もURL中のどこでも
+        # 行われていた。origin のURLを直接取得する。
         try:
-            self.remote_git_url = check_output(['git', 'remote', '-v']).decode(
-                'ascii').strip().split("\n")[0][7:].replace(".git", "").replace(" (fetch)", "")
-        except:
+            self.remote_git_url = check_output(['git', 'remote', 'get-url', 'origin'],
+                                               stderr=subprocess.DEVNULL).decode('utf-8').strip()
+        except Exception:
             pass
 
-        if not self.remote_git_url:
-            self.remote_git_url = self.config["SOURCE_REPO"]
-
         # 末尾に.gitが残っていると、この値から組み立てる <url>/commit/<sha> や
-        # <url>/commits/main といったリンクが壊れる。
-        if self.remote_git_url.endswith(".git"):
-            self.remote_git_url = self.remote_git_url[:-4]
+        # <url>/commits/main といったリンクが壊れるため normalize_git_url で除去する。
+        self.remote_git_url = normalize_git_url(self.remote_git_url) or normalize_git_url(self.config["SOURCE_REPO"])
 
         prefix = get_prefix if intents.message_content else commands.when_mentioned
 

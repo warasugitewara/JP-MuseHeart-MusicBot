@@ -10,7 +10,8 @@ from disnake.ext import commands
 
 from utils.music.converters import URL_REG
 from utils.music.errors import parse_error, PoolException
-from utils.others import send_message, CustomContext, string_to_file, paginator, check_cmd, redact_secrets
+from utils.others import send_message, CustomContext, string_to_file, paginator, check_cmd, redact_secrets, \
+    terminate_process
 
 if TYPE_CHECKING:
     from utils.client import BotCore
@@ -137,7 +138,7 @@ class ErrorHandler(commands.Cog):
             send_webhook = True
 
         if kill_process:
-            await asyncio.create_subprocess_shell("kill 1")
+            terminate_process()
             return
 
         if not send_webhook or not full_error_msg:
@@ -303,7 +304,7 @@ class ErrorHandler(commands.Cog):
             send_webhook = True
 
         if kill_process:
-            await asyncio.create_subprocess_shell("kill 1")
+            terminate_process()
             return
 
         if not send_webhook or not full_error_msg:

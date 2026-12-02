@@ -18,7 +18,7 @@ from disnake.http import Route
 
 import wavelink
 from config_loader import DEFAULT_CONFIG, load_config
-from utils.client import BotCore
+from utils.client import BotCore, normalize_git_url
 from utils.db import DBModel
 from utils.music.checks import check_voice, check_requester_channel, can_connect
 from utils.music.converters import URL_REG
@@ -532,7 +532,7 @@ class Owner(commands.Cog):
                 out_git += f"{e}\n"
 
         self.bot.pool.commit = (await run_command("git rev-parse HEAD")).strip("\n")
-        self.bot.pool.remote_git_url = self.bot.config["SOURCE_REPO"][:-4]
+        self.bot.pool.remote_git_url = normalize_git_url(self.bot.config["SOURCE_REPO"])
 
         return out_git
 
@@ -547,7 +547,7 @@ class Owner(commands.Cog):
             raise GenericError("ボットのディレクトリにリポジトリが初期化されていません...\n注意: updateコマンドを使用してください。")
 
         if not self.bot.pool.remote_git_url:
-            self.bot.pool.remote_git_url = self.bot.config["SOURCE_REPO"][:-4]
+            self.bot.pool.remote_git_url = normalize_git_url(self.bot.config["SOURCE_REPO"])
 
         git_log = []
 

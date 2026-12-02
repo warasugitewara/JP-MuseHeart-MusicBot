@@ -5,7 +5,9 @@ import argparse
 import asyncio
 import datetime
 import json
+import os
 import re
+import sys
 from inspect import iscoroutinefunction
 from io import BytesIO
 from typing import TYPE_CHECKING, Union, Optional
@@ -31,6 +33,24 @@ _secret_config_keys = (
     "MONGO", "SPOTIFY_CLIENT_SECRET", "LASTFM_KEY", "LASTFM_SECRET",
     "ERROR_REPORT_WEBHOOK", "AUTO_ERROR_REPORT_WEBHOOK",
 )
+
+
+def terminate_process(exit_code: int = 1):
+    """プロセスを終了し、再起動はコンテナ/プロセスマネージャに任せる。
+
+    以前は `kill 1` をシェル経由で実行していたが、これは「ボットが PID 1 である」
+    ことを前提にしており、source_start.sh 等で起動した場合は init (PID 1) に
+    シグナルを送ろうとして失敗するか、root なら init に SIGTERM を送ってしまう。
+    また Linux では PID 1 のプロセスはハンドラのないシグナルを無視するため、
+    コンテナ内でも Python がそのまま PID 1 なら SIGTERM では終了しない。
+    0以外の終了コードで確実に終了し、restart ポリシー等による再起動を促す。
+    """
+    print("🛑 - プロセスを終了します (再起動は実行環境に任せます)...", flush=True)
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    finally:
+        os._exit(exit_code)
 
 
 def redact_secrets(text, bot: Optional[BotCore] = None):
