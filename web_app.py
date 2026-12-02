@@ -122,7 +122,7 @@ class IndexHandler(tornado.web.RequestHandler):
                 avatar = bot.user.display_avatar.replace(size=256, static_format="png").url
                 guilds = len(bot.guilds)
                 ready_bots.append(
-                    f"<tr><td><img src=\"{avatar}\" width=128 weight=128></img></td>\n"
+                    f"<tr><td><img src=\"{avatar}\" width=128 height=128 alt=\"avatar\"></td>\n"
                     "<td style=\"padding-top: 10px ; padding-bottom: 10px; padding-left: 10px; padding-right: 10px\">"
                     f"追加:<br><a href=\"{disnake.utils.oauth_url(bot.user.id, permissions=disnake.Permissions(bot.config['INVITE_PERMISSIONS']), scopes=('bot', 'applications.commands'), **kwargs)}\" "
                     f"rel=\"nofollow\" target=\"_blank\">{xhtml_escape(str(bot.user))}</a>" + (f"<br>サーバー数: {guilds}" if guilds else "") + "</td></tr>"

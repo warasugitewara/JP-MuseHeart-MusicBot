@@ -1254,7 +1254,7 @@ class BotCore(commands.AutoShardedBot):
             kwargs = {
                 "components": [
                     disnake.ui.Button(
-                        label="あなたのサーバーに追加してください",
+                        label="サーバーに追加",
                         url=disnake.utils.oauth_url(self.user.id, permissions=disnake.Permissions(self.config['INVITE_PERMISSIONS']), scopes=('bot',))
                     )
                 ]
