@@ -113,13 +113,17 @@ class BotPool:
     def __init__(self):
         # メッセージを送った全ユーザー分が溜まり続けないよう上限と有効期限を設ける
         # (期限切れ後はDB側のキャッシュ/DBから再取得される)。
-        self.user_prefix_cache = TTLCache(maxsize=20000, ttl=3600)
-        self.guild_prefix_cache = {}
         self.mongo_database: Optional[MongoDatabase] = None
         self.local_database: Optional[LocalDatabase] = None
         self.ws_client: Optional[WSClient] = None
         self.emoji_data = {}
         self.config = self.load_cfg()
+        # プレフィックスのキャッシュ。同一プロセス内の変更はコマンド側で即座に反映されるが、
+        # 同じDBを複数のプロセスで共有している場合に他プロセスでの変更も反映されるよう、
+        # DBキャッシュと同じ有効期限を設ける (メッセージを送った全ユーザー分が
+        # 溜まり続けないよう上限も設ける)。
+        self.user_prefix_cache = TTLCache(maxsize=20000, ttl=self.config["DBCACHE_TTL"])
+        self.guild_prefix_cache = TTLCache(maxsize=20000, ttl=self.config["DBCACHE_TTL"])
         self.playlist_cache = TTLCache(maxsize=self.config["PLAYLIST_CACHE_SIZE"], ttl=self.config["PLAYLIST_CACHE_TTL"])
         self.partial_track_cache =  TTLCache(maxsize=1000, ttl=80400)
         self.integration_cache = TTLCache(maxsize=500, ttl=7200)
