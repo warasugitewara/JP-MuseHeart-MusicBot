@@ -172,6 +172,7 @@ ai_prompt.txt
 /.tmp/
 /.deployed
 /.lastfm_cache
+/.lastfm_cache.tmp
 /.ytdl_cache/
 /.ytdl_cookie
 

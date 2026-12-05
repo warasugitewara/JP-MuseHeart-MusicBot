@@ -27,6 +27,8 @@ Lavalink.jar
 plugins
 .tempjar
 .app_commands_sync_data
+.lastfm_cache*
+.ytdl_cache
 
 # 実行に不要なもの
 .github

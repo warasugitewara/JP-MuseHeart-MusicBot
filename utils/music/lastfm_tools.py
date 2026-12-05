@@ -1,7 +1,9 @@
+import asyncio
 import hashlib
 import os
 import pickle
 import time
+import traceback
 
 from cachetools import TTLCache
 
@@ -25,6 +27,9 @@ class LastFM(SharedSessionMixin):
         self.api_secret = api_secret
         self.cache: TTLCache = self.scrobble_load_cache()
 
+        self._save_lock = asyncio.Lock()
+        self._save_pending = False
+
     def scrobble_load_cache(self):
 
         cache = TTLCache(maxsize=10000, ttl=600)
@@ -33,14 +38,42 @@ class LastFM(SharedSessionMixin):
             with open(cache_file, 'rb') as f:
                 try:
                     cache.update(pickle.load(f))
-                except EOFError:
-                    pass
+                except (EOFError, pickle.UnpicklingError):
+                    # 以前の直接上書きの保存で、書き込み中に落ちて壊れたファイルが残っている場合がある。
+                    # キャッシュなので破棄して続行する。
+                    traceback.print_exc()
 
         return cache
 
-    def scrobble_save_cache(self):
-        with open(cache_file, 'wb') as f:
-            pickle.dump(self.cache, f)
+    async def scrobble_save_cache(self):
+        # スクロブルのたびに呼ばれる。以前は最大1万件のキャッシュ全体を
+        # イベントループ上で同期的に pickle 化してファイルへ直接上書きしており、
+        # 保存中はループが止まり、書き込み中に落ちるとファイルが壊れた。
+        # 有効期限内の項目だけを dict に写し取り、pickle 化と書き込みはスレッドで行う。
+        # 保存中に呼ばれた分は、保存の完了後に1回だけまとめて保存する。
+        self._save_pending = True
+
+        if self._save_lock.locked():
+            return
+
+        async with self._save_lock:
+            while self._save_pending:
+                self._save_pending = False
+                data = dict(self.cache)
+                try:
+                    await asyncio.to_thread(self._write_cache_file, data)
+                except Exception:
+                    traceback.print_exc()
+
+    @staticmethod
+    def _write_cache_file(data: dict):
+        # 一時ファイルへ書いてから置き換え、書き込み中に落ちても壊れたファイルが残らないようにする。
+        tmp_path = f"{cache_file}.tmp"
+        with open(tmp_path, 'wb') as f:
+            pickle.dump(data, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, cache_file)
 
     def generate_api_sig(self, params: dict):
         sig = ''.join(f"{key}{params[key]}" for key in sorted(params))

@@ -569,7 +569,7 @@ class LastFmCog(commands.Cog):
                     if not result:
                         print(f"⚠️ - Last.FM Scrobble - 楽曲の検索結果がありません: {track_query}")
                         self.bot.last_fm.cache[track_query] = {}
-                        self.bot.last_fm.scrobble_save_cache()
+                        await self.bot.last_fm.scrobble_save_cache()
                         await self.save_scrobble(query=track_query, track=track, users=users)
                         return
 
@@ -582,7 +582,7 @@ class LastFmCog(commands.Cog):
                     }
 
                     self.bot.last_fm.cache[track_query] = fmdata
-                    self.bot.last_fm.scrobble_save_cache()
+                    await self.bot.last_fm.scrobble_save_cache()
 
                 if not fmdata:
                     print(f"⚠️ - Last.FM Scrobble - スキップしました: {track_query}")
