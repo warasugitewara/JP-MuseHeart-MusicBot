@@ -198,8 +198,8 @@ class YtOauthLL(commands.Cog):
         embed = disnake.Embed(
             color=color,
             description=f"## アカウント確認:\n"
-                        f"**認証されたメールアドレス:** ```ansi\n[31;1m{data['email']}[0m``` "
-                        f"**名前:** ```ansi\n[31;1m{name}[0m``` "
+                        f"**認証されたメールアドレス:** ```ansi\n\x1b[31;1m{data['email']}\x1b[0m``` "
+                        f"**名前:** ```ansi\n\x1b[31;1m{name}\x1b[0m``` "
                         "⚠️ 注意！このアカウントが個人用の場合は、「いいえ」ボタンをクリックして、使い捨てアカウントを使用（または作成）してください！"
         ).set_thumbnail(data["picture"])
 
@@ -284,8 +284,8 @@ class YtOauthLL(commands.Cog):
         await func(embed=disnake.Embed(
             color=color,
             description=f"### GoogleアカウントのrefreshTokenを正常に取得しました！\n```{refresh_token}``` "
-                        f"**認証されたユーザー:**  ```ansi\n[34;1m{name}[0m``` "
-                        f"**メールアドレス:** ```ansi\n[34;1m{data['email']}[0m``` "
+                        f"**認証されたユーザー:**  ```ansi\n\x1b[34;1m{name}\x1b[0m``` "
+                        f"**メールアドレス:** ```ansi\n\x1b[34;1m{data['email']}\x1b[0m``` "
                         f"**備考:**\n" + "\n".join(f"* {t}" for t in txts)
         ).set_thumbnail(data["picture"]), view=None)
 

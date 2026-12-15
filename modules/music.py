@@ -3214,8 +3214,8 @@ class Music(commands.Cog):
                 bar_count=8
             )
 
-            txt += f"```ansi\n[34;1m[{time_format(player.position)}] {('=' * progress.start)}[0m🔴️[36;1m{'-' * progress.end} " \
-                   f"[{time_format(player.current.duration)}][0m```\n"
+            txt += f"```ansi\n\x1b[34;1m[{time_format(player.position)}] {('=' * progress.start)}\x1b[0m🔴️\x1b[36;1m{'-' * progress.end} " \
+                   f"[{time_format(player.current.duration)}]\x1b[0m```\n"
 
         txt += f"> 👤 **⠂アップローダー:** {player.current.authors_md}\n"
 

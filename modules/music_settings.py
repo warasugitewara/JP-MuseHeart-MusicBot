@@ -43,7 +43,7 @@ def check_channel_perm(channel: Union[disnake.StageChannel, disnake.VoiceChannel
     if missing_perms:
         raise GenericError(
             f"**{channel.guild.me.mention} はチャンネル {channel.mention}で以下の必要な権限を持っていません** ```ansi\n" +
-            "\n".join(f"[0;33m{perms_translations.get(p, p)}[0m" for p in missing_perms) + "```")
+            "\n".join(f"\x1b[0;33m{perms_translations.get(p, p)}\x1b[0m" for p in missing_perms) + "```")
 
 
 class SkinSelector(disnake.ui.View):
@@ -1181,8 +1181,8 @@ class MusicSettings(commands.Cog):
         global_static_skins_opts = [disnake.SelectOption(emoji="💠" if s.startswith("> custom_skin: ") else "🎨", label=f"曲リクエスト: {s.replace('> custom_skin: ', '')}", value=s, **{"default": True, "description": "現在のスキン"} if global_static_selected == s else {}) for s in static_skin_list + add_skin_prefix(global_data["custom_skins_static"])]
 
         embed = disnake.Embed(
-            description="```ansi\n[31;1m通常モード:[0m``` " + ", ".join(f"[`[{s}]`]({bot.player_skins[s].preview})" for s in skin_list) + "\n\n" 
-                        "```ansi\n[33;1m固定モード（曲リクエスト）:[0m``` " + ", ".join(f"[`[{s}]`]({bot.player_static_skins[s].preview})" for s in static_skin_list) +
+            description="```ansi\n\x1b[31;1m通常モード:\x1b[0m``` " + ", ".join(f"[`[{s}]`]({bot.player_skins[s].preview})" for s in skin_list) + "\n\n" 
+                        "```ansi\n\x1b[33;1m固定モード（曲リクエスト）:\x1b[0m``` " + ", ".join(f"[`[{s}]`]({bot.player_static_skins[s].preview})" for s in static_skin_list) +
                         "\n\n`注意: グローバルモードでは、スキンはすべてのボットにグローバルに適用されます。`",
             colour=bot.get_color(guild.me)
         ).set_image("https://cdn.discordapp.com/attachments/554468640942981147/1082887587770937455/rainbow_bar2.gif")
@@ -1594,7 +1594,7 @@ class MusicSettings(commands.Cog):
 
             if failed_nodes:
                 em.add_field(name="**失敗したサーバー** `❌`",
-                             value="```ansi\n[31;1m" + "\n".join(failed_nodes) + "[0m\n```", inline=False)
+                             value="```ansi\n\x1b[31;1m" + "\n".join(failed_nodes) + "\x1b[0m\n```", inline=False)
 
             embeds.append(em)
 
@@ -1668,32 +1668,32 @@ class MusicSettings(commands.Cog):
             embed=disnake.Embed(
                 color=self.bot.get_color(inter.guild.me),
                 description="### カスタムスキン用のプレースホルダー:\n```ansi\n"
-                            "[34;1m{track.title}[0m -> 曲名\n"
-                            "[34;1m{track.title_25}[0m -> 曲名 (最大25文字)\n"
-                            "[34;1m{track.title_42}[0m -> 曲名 (最大42文字)\n"
-                            "[34;1m{track.title_58}[0m -> 曲名 (最大58文字)\n"
-                            "[34;1m{track.url}[0m -> 曲のリンク\n"
-                            "[34;1m{track.author}[0m -> アップローダー/アーティスト名\n"
-                            "[34;1m{track.duration}[0m -> 曲の長さ/再生時間\n"
-                            "[34;1m{track.thumb}[0m -> 曲のサムネイル/アートワークリンク\n"
-                            "[34;1m{playlist.name}[0m -> 曲の元プレイリスト名\n"
-                            "[34;1m{playlist.url}[0m -> 曲の元プレイリストのリンク/URL\n"
-                            "[34;1m{player.loop.mode}[0m -> プレイヤーのリピートモード\n"
-                            "[34;1m{player.queue.size}[0m -> キュー内の曲数\n"
-                            "[34;1m{player.volume}[0m -> プレイヤーの音量\n"
-                            "[34;1m{player.autoplay}[0m -> 自動再生（有効/無効）\n"
-                            "[34;1m{player.nightcore}[0m -> Nightcoreエフェクト（有効/無効）\n"
-                            "[34;1m{player.hint}[0m -> プレイヤーの使用ヒント\n"
-                            "[34;1m{player.log.text}[0m -> プレイヤーログ\n"
-                            "[34;1m{player.log.emoji}[0m -> プレイヤーログの絵文字\n"
-                            "[34;1m{requester.global_name}[0m -> 曲をリクエストしたメンバーのグローバル名\n"
-                            "[34;1m{requester.display_name}[0m -> 曲をリクエストしたメンバーの表示名\n"
-                            "[34;1m{requester.mention}[0m -> 曲をリクエストしたメンバーのメンション\n"
-                            "[34;1m{requester.avatar}[0m -> 曲をリクエストしたメンバーのアバターリンク\n"
-                            "[34;1m{guild.color}[0m -> サーバーでのボットの最高ロールの色\n"
-                            "[34;1m{guild.icon}[0m -> サーバーアイコンのリンク\n"
-                            "[34;1m{guild.name}[0m -> サーバー名\n"
-                            "[34;1m{guild.id}[0m -> サーバーID\n"
+                            "\x1b[34;1m{track.title}\x1b[0m -> 曲名\n"
+                            "\x1b[34;1m{track.title_25}\x1b[0m -> 曲名 (最大25文字)\n"
+                            "\x1b[34;1m{track.title_42}\x1b[0m -> 曲名 (最大42文字)\n"
+                            "\x1b[34;1m{track.title_58}\x1b[0m -> 曲名 (最大58文字)\n"
+                            "\x1b[34;1m{track.url}\x1b[0m -> 曲のリンク\n"
+                            "\x1b[34;1m{track.author}\x1b[0m -> アップローダー/アーティスト名\n"
+                            "\x1b[34;1m{track.duration}\x1b[0m -> 曲の長さ/再生時間\n"
+                            "\x1b[34;1m{track.thumb}\x1b[0m -> 曲のサムネイル/アートワークリンク\n"
+                            "\x1b[34;1m{playlist.name}\x1b[0m -> 曲の元プレイリスト名\n"
+                            "\x1b[34;1m{playlist.url}\x1b[0m -> 曲の元プレイリストのリンク/URL\n"
+                            "\x1b[34;1m{player.loop.mode}\x1b[0m -> プレイヤーのリピートモード\n"
+                            "\x1b[34;1m{player.queue.size}\x1b[0m -> キュー内の曲数\n"
+                            "\x1b[34;1m{player.volume}\x1b[0m -> プレイヤーの音量\n"
+                            "\x1b[34;1m{player.autoplay}\x1b[0m -> 自動再生（有効/無効）\n"
+                            "\x1b[34;1m{player.nightcore}\x1b[0m -> Nightcoreエフェクト（有効/無効）\n"
+                            "\x1b[34;1m{player.hint}\x1b[0m -> プレイヤーの使用ヒント\n"
+                            "\x1b[34;1m{player.log.text}\x1b[0m -> プレイヤーログ\n"
+                            "\x1b[34;1m{player.log.emoji}\x1b[0m -> プレイヤーログの絵文字\n"
+                            "\x1b[34;1m{requester.global_name}\x1b[0m -> 曲をリクエストしたメンバーのグローバル名\n"
+                            "\x1b[34;1m{requester.display_name}\x1b[0m -> 曲をリクエストしたメンバーの表示名\n"
+                            "\x1b[34;1m{requester.mention}\x1b[0m -> 曲をリクエストしたメンバーのメンション\n"
+                            "\x1b[34;1m{requester.avatar}\x1b[0m -> 曲をリクエストしたメンバーのアバターリンク\n"
+                            "\x1b[34;1m{guild.color}\x1b[0m -> サーバーでのボットの最高ロールの色\n"
+                            "\x1b[34;1m{guild.icon}\x1b[0m -> サーバーアイコンのリンク\n"
+                            "\x1b[34;1m{guild.name}\x1b[0m -> サーバー名\n"
+                            "\x1b[34;1m{guild.id}\x1b[0m -> サーバーID\n"
                             "\x1b[34;1m{queue_format}\x1b[0m -> フォーマット済みのキュー曲（スタイルを変更したい場合は"
                             "プレースホルダー設定ボタンを使用）\n"
                             "\x1b[34;1m{track.number}\x1b[0m -> キュー内の曲の位置番号（プレースホルダー "

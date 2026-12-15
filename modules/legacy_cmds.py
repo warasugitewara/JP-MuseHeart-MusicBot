@@ -285,11 +285,15 @@ class Owner(commands.Cog):
 
         txt = ""
 
+        # ANSI のエスケープ文字。Python 3.11 は f-string の式の中にバックスラッシュを書けないため外に出す。
+        loaded_sep = " \x1b[0;37m| \x1b[0;34m"
+        failed_sep = " \x1b[0;37m| \x1b[0;31m"
+
         if loaded := data["loaded"] + data["reloaded"]:
-            txt += f'**読み込み/再読み込みされたモジュール:** ```ansi\n[0;34m{" [0;37m| [0;34m".join(loaded)}```\n'
+            txt += f'**読み込み/再読み込みされたモジュール:** ```ansi\n\x1b[0;34m{loaded_sep.join(loaded)}```\n'
 
         if data["failed"]:
-            txt += f'**失敗したモジュール:** ```ansi\n[0;31m{" [0;37m| [0;31m".join(data["failed"])}```\n'
+            txt += f'**失敗したモジュール:** ```ansi\n\x1b[0;31m{failed_sep.join(data["failed"])}```\n'
 
         if not txt:
             raise GenericError("**モジュールが見つかりませんでした...**")
@@ -462,7 +466,7 @@ class Owner(commands.Cog):
                     embed=disnake.Embed(
                         description="**ターミナル/シェルで以下のコマンドを使用して依存関係を更新する必要があります:**\n"
                                     f"```sh\n{txt}{cmd}```\nまたは次のコマンドを使用してください: "
-                                    f"```ansi\n[34;1m{prefix}update --force --pip[0m``` \n"
+                                    f"```ansi\n\x1b[34;1m{prefix}update --force --pip\x1b[0m``` \n"
                                     f"**注意:** ホスティング環境によっては（150MBの空きRAMと0.5vCPUがない場合）、"
                                     f"上記のオプションや下の依存関係インストールボタンを使用する代わりに、"
                                     f"requirements.txtファイルを送信する必要があります...",

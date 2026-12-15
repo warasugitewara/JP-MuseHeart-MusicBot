@@ -56,7 +56,7 @@ class DefaultProgressbarSkin:
             )
 
         if player.current.is_stream:
-            duration = "```ansi\n🔴 [31;1m ライブ配信[0m```"
+            duration = "```ansi\n🔴 \x1b[31;1m ライブ配信\x1b[0m```"
         else:
 
             progress = ProgressBar(
@@ -65,8 +65,8 @@ class DefaultProgressbarSkin:
                 bar_count=8
             )
 
-            duration = f"```ansi\n[34;1m[{time_format(player.position)}] {('='*progress.start)}[0m🔴️[36;1m{'-'*progress.end} " \
-                       f"[{time_format(player.current.duration)}][0m```\n"
+            duration = f"```ansi\n\x1b[34;1m[{time_format(player.position)}] {('='*progress.start)}\x1b[0m🔴️\x1b[36;1m{'-'*progress.end} " \
+                       f"[{time_format(player.current.duration)}]\x1b[0m```\n"
 
         vc_txt = ""
 

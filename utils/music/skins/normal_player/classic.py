@@ -85,7 +85,7 @@ class ClassicSkin:
             if not player.mini_queue_enabled:
                 txt += f"🎶 **⠂** `キューに{qsize}曲あります`\n"
             else:
-                queue_txt += "```ansi\n[0;33m次の曲:[0m```" + "\n".join(
+                queue_txt += "```ansi\n\x1b[0;33m次の曲:\x1b[0m```" + "\n".join(
                     f"`{(n + 1):02}) [{time_format(t.duration) if t.duration else '🔴 ライブ配信'}]` "
                     f"[`{fix_characters(t.title, 29)}`]({t.uri})" for n, t in
                     enumerate(itertools.islice(player.queue, 3))
@@ -95,7 +95,7 @@ class ClassicSkin:
                     queue_txt += f"\n`╚══════ 他に{qsize - 3}曲 ══════╝`"
 
         elif len(player.queue_autoplay):
-            queue_txt += "```ansi\n[0;33m次の曲:[0m```" + "\n".join(
+            queue_txt += "```ansi\n\x1b[0;33m次の曲:\x1b[0m```" + "\n".join(
                 f"`👍⠂{(n + 1):02}) [{time_format(t.duration) if t.duration else '🔴 ライブ配信'}]` "
                 f"[`{fix_characters(t.title, 29)}`]({t.uri})" for n, t in
                 enumerate(itertools.islice(player.queue_autoplay, 3))

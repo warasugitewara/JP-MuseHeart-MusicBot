@@ -73,7 +73,7 @@ class ClassicStaticSkin:
         if qsize := len(player.queue):
 
             data["content"] = "**再生キュー:**\n```ansi\n" + \
-                              "\n".join(f"[0;33m{(n+1):02}[0m [0;34m[{time_format(t.duration) if not t.is_stream else '🔴 配信'}][0m [0;36m{fix_characters(t.title, 45)}[0m" for n, t in enumerate(
+                              "\n".join(f"\x1b[0;33m{(n+1):02}\x1b[0m \x1b[0;34m[{time_format(t.duration) if not t.is_stream else '🔴 配信'}]\x1b[0m \x1b[0;36m{fix_characters(t.title, 45)}\x1b[0m" for n, t in enumerate(
                                   itertools.islice(player.queue, 15)))
 
             if qsize > 15:
@@ -84,7 +84,7 @@ class ClassicStaticSkin:
         elif len(player.queue_autoplay):
 
             data["content"] = "**次のおすすめ曲:**\n```ansi\n" + \
-                              "\n".join(f"[0;33m{(n+1):02}[0m [0;34m[{time_format(t.duration) if not t.is_stream else '🔴 配信'}][0m [0;36m{fix_characters(t.title, 45)}[0m" for n, t in enumerate(
+                              "\n".join(f"\x1b[0;33m{(n+1):02}\x1b[0m \x1b[0;34m[{time_format(t.duration) if not t.is_stream else '🔴 配信'}]\x1b[0m \x1b[0;36m{fix_characters(t.title, 45)}\x1b[0m" for n, t in enumerate(
                                   itertools.islice(player.queue_autoplay, 15))) + "```"
 
         if player.command_log:

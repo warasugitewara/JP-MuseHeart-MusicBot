@@ -2090,15 +2090,15 @@ class SetStageTitle(disnake.ui.View):
         '{requester.name}', '{requester.id}'
     )
 
-    placeholder_text = "```ansi\n[34;1m{track.title}[0m -> 曲名\n" \
-               "[34;1m{track.author}[0m -> アーティスト/投稿者/作者名\n" \
-               "[34;1m{track.duration}[0m -> 曲の長さ\n" \
-               "[34;1m{track.timestamp}[0m -> 曲の残り時間カウントダウン（ボイスチャンネルのみ）\n" \
-               "[34;1m{track.source}[0m -> 曲のソース（YouTube/Spotify/Soundcloud など）\n" \
-               "[34;1m{track.emoji}[0m -> 曲のソースの絵文字（ボイスチャンネルのみ）\n" \
-               "[34;1m{track.playlist}[0m -> 曲の元のプレイリスト名（ある場合）\n" \
-               "[34;1m{requester.name}[0m -> 曲をリクエストしたメンバーの名前/ニックネーム\n" \
-               "[34;1m{requester.id}[0m -> 曲をリクエストしたメンバーのID```\n" \
+    placeholder_text = "```ansi\n\x1b[34;1m{track.title}\x1b[0m -> 曲名\n" \
+               "\x1b[34;1m{track.author}\x1b[0m -> アーティスト/投稿者/作者名\n" \
+               "\x1b[34;1m{track.duration}\x1b[0m -> 曲の長さ\n" \
+               "\x1b[34;1m{track.timestamp}\x1b[0m -> 曲の残り時間カウントダウン（ボイスチャンネルのみ）\n" \
+               "\x1b[34;1m{track.source}\x1b[0m -> 曲のソース（YouTube/Spotify/Soundcloud など）\n" \
+               "\x1b[34;1m{track.emoji}\x1b[0m -> 曲のソースの絵文字（ボイスチャンネルのみ）\n" \
+               "\x1b[34;1m{track.playlist}\x1b[0m -> 曲の元のプレイリスト名（ある場合）\n" \
+               "\x1b[34;1m{requester.name}\x1b[0m -> 曲をリクエストしたメンバーの名前/ニックネーム\n" \
+               "\x1b[34;1m{requester.id}\x1b[0m -> 曲をリクエストしたメンバーのID```\n" \
                "例: 再生中 {track.title} | 投稿者: {track.author}\n\n" \
                "`注意: ボイスチャンネルでは、ステータスメッセージにカスタム絵文字を使用できます（私がいないサーバーや、あなたがいないサーバーの絵文字も含む）。`"
 

@@ -72,9 +72,9 @@ class MiniStaticSkin:
         duration = "🔴 ライブ配信" if player.current.is_stream else \
             time_format(player.current.duration)
 
-        embed.add_field(name="⏰ **⠂再生時間:**", value=f"```ansi\n[34;1m{duration}[0m\n```")
+        embed.add_field(name="⏰ **⠂再生時間:**", value=f"```ansi\n\x1b[34;1m{duration}\x1b[0m\n```")
         embed.add_field(name="💠 **⠂アップローダー/アーティスト:**",
-                        value=f"```ansi\n[34;1m{fix_characters(player.current.author, 18)}[0m\n```")
+                        value=f"```ansi\n\x1b[34;1m{fix_characters(player.current.author, 18)}\x1b[0m\n```")
 
         if player.command_log:
             embed.add_field(name=f"{player.command_log_emoji} **⠂最後の操作:**",
