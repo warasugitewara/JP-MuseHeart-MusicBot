@@ -295,7 +295,7 @@ class HelpCog(commands.Cog, name="ヘルプ"):
             description=txt.replace(ctx.me.mention, f"@{ctx.me.display_name}").replace(f"<@!{ctx.bot.user.id}>",
                                                                                        f"@{ctx.me.display_name}"),
             color=self.bot.get_color(ctx.guild.me))
-        embed.set_author(name=f"ヘルプメニュー - コマンド一覧 (prefix)",
+        embed.set_author(name="ヘルプメニュー - コマンド一覧 (prefix)",
                          icon_url=self.bot.user.display_avatar.replace(static_format="png").url)
 
         try:
@@ -354,7 +354,7 @@ class HelpCog(commands.Cog, name="ヘルプ"):
             cmds = [c for c in sorted(ctx.bot.commands, key=lambda cm: cm.name) if await check_perms(ctx, c) and (hasattr(c.cog, 'name') and not c.category and c.cog.name == name) or (hasattr(c, 'category') and c.category == name)]
             try:
                 index = cmds.index(cmd)
-            except:
+            except Exception:
                 cmds = [cmd]
                 index = 0
         else:
@@ -365,7 +365,7 @@ class HelpCog(commands.Cog, name="ヘルプ"):
             cmds = [c for c in sorted(cog.get_commands(), key=lambda cm: cm.name) if await check_perms(ctx, c) or not c.hidden]
             try:
                 index = cmds.index(cmd)
-            except:
+            except Exception:
                 cmds = [cmd]
                 index = 0
 

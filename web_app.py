@@ -19,6 +19,7 @@ from packaging import version
 from tornado.escape import xhtml_escape
 
 from config_loader import load_config
+from utils.background_tasks import create_background_task
 
 if TYPE_CHECKING:
     from utils.client import BotPool
@@ -77,7 +78,7 @@ class IndexHandler(tornado.web.RequestHandler):
 
         try:
             killing_state = self.pool.killing_state
-        except:
+        except Exception:
             killing_state = False
 
         if killing_state is True:
@@ -161,7 +162,7 @@ class IndexHandler(tornado.web.RequestHandler):
               f": {ws_url}"
 
         if self.config["ENABLE_RPC_AUTH"]:
-            msg += f"\nアプリに設定するトークンを取得することを忘れないでください。/rich_presence コマンドを使用してトークンを取得できます。\n<br><br>"
+            msg += "\nアプリに設定するトークンを取得することを忘れないでください。/rich_presence コマンドを使用してトークンを取得できます。\n<br><br>"
 
         msg += f"\nデフォルトプレフィックス: {xhtml_escape(str(self.pool.config['DEFAULT_PREFIX']))}<br><br>"
 
@@ -300,7 +301,7 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
 
         if len(token) not in (0, 50):
             self.write_message(
-                json.dumps({"op": "disconnect", "reason": f"トークンは50文字である必要があります..."}))
+                json.dumps({"op": "disconnect", "reason": "トークンは50文字である必要があります..."}))
             self.close(code=4200)
             return
 
@@ -404,7 +405,7 @@ class WSClient:
         for t in self.connect_task:
             try:
                 t.cancel()
-            except:
+            except Exception:
                 continue
 
         if not self.session:
@@ -449,9 +450,9 @@ class WSClient:
                     continue
 
                 if player.guild.me.voice.channel.voice_states:
-                    bot.loop.create_task(player.process_rpc(player.last_channel))
+                    create_background_task(bot.loop, player.process_rpc(player.last_channel))
 
-        print(f"🌐 - [RPCクライアント] - RPCデータが正常に同期されました。")
+        print("🌐 - [RPCクライアント] - RPCデータが正常に同期されました。")
 
     async def send(self, data: dict):
 
@@ -468,7 +469,7 @@ class WSClient:
         for t in self.connect_task:
             try:
                 t.cancel()
-            except:
+            except Exception:
                 continue
 
         self.connect_task.clear()
@@ -485,9 +486,9 @@ class WSClient:
 
             except Exception as e:
                 if isinstance(e, aiohttp.WSServerHandshakeError):
-                    print(f"🌐 - RPCサーバーへの接続に失敗しました。{(b:=int(self.backoff))}秒後に再試行します。")
+                    print(f"🌐 - RPCサーバーへの接続に失敗しました。{int(self.backoff)}秒後に再試行します。")
                 else:
-                    print(f"🌐 - RPCサーバーとの接続が切断されました - {(b:=int(self.backoff))}秒後に再接続します。")
+                    print(f"🌐 - RPCサーバーとの接続が切断されました - {int(self.backoff)}秒後に再接続します。")
 
                 await asyncio.sleep(self.backoff)
                 self.backoff *= 2.5
@@ -528,7 +529,7 @@ class WSClient:
                         vc = player.guild.me.voice.channel
                         vc_user_ids = [i for i in vc.voice_states if i in users]
                         if vc_user_ids:
-                            bot.loop.create_task(player.process_rpc(vc))
+                            create_background_task(bot.loop, player.process_rpc(vc))
                             for i in vc_user_ids:
                                 users.remove(i)
 

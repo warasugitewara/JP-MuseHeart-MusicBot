@@ -137,7 +137,7 @@ def download_file(url, filename, expected_sha256: str = None):
                         else:
                             speed_txt = "KB/s"
                         print(f"ダウンロード中: {filename} {current_progress}% 完了 ({download_speed:.2f} {speed_txt} / {total_txt})")
-                    except:
+                    except Exception:
                         print(f"ダウンロード中: {filename} {current_progress}% 完了")
 
         # 転送が途中で切れてもiter_contentが例外を出さずに終了する場合があるため、
@@ -420,7 +420,7 @@ def run_lavalink(
             dirs.append(f"{tmp_dir}/.java/{jdk_platform}/bin/java")
             try:
                 shutil.rmtree("./.jabba")
-            except:
+            except Exception:
                 pass
 
         else:
@@ -433,14 +433,14 @@ def run_lavalink(
                 )
                 try:
                     shutil.rmtree(f"{tmp_dir}/.java")
-                except:
+                except Exception:
                     pass
 
             else:
                 dirs.append(os.path.realpath(f"{tmp_dir}/.java/{jdk_platform}/bin/java"))
                 try:
                     shutil.rmtree("./.jabba")
-                except:
+                except Exception:
                     pass
 
         for cmd in dirs:
@@ -454,7 +454,7 @@ def run_lavalink(
 
                 try:
                     shutil.rmtree(f"{tmp_dir}/.java")
-                except:
+                except Exception:
                     pass
 
                 if platform.architecture()[0] == "64bit":
@@ -507,7 +507,7 @@ def run_lavalink(
 
                 try:
                     shutil.rmtree("./.jabba/jdk/zulu@1.17.0-0")
-                except:
+                except Exception:
                     pass
 
                 download_file(JABBA_INSTALL_SCRIPT_URL, "install_jabba.sh")
@@ -522,7 +522,7 @@ def run_lavalink(
 
                     try:
                         shutil.rmtree(f"{tmp_dir}/.java")
-                    except:
+                    except Exception:
                         pass
 
                     if platform.architecture()[0] != "64bit":
@@ -538,7 +538,7 @@ def run_lavalink(
 
                     try:
                         shutil.rmtree(f"{tmp_dir}/.java")
-                    except:
+                    except Exception:
                         pass
 
                     os.makedirs(f"{tmp_dir}/.java/{jdk_platform}")
@@ -587,7 +587,7 @@ def run_lavalink(
     if clear_plugins:
         try:
             shutil.rmtree("./plugins")
-        except:
+        except Exception:
             pass
 
     java_cmd += " -jar Lavalink.jar"

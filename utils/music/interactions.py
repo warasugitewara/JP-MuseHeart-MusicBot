@@ -55,7 +55,7 @@ class VolumeInteraction(disnake.ui.View):
         self.add_item(select)
 
     async def callback(self, interaction: disnake.MessageInteraction):
-        await interaction.response.edit_message(content=f"音量を変更しました！",embed=None, view=None)
+        await interaction.response.edit_message(content="音量を変更しました！",embed=None, view=None)
         self.volume = int(interaction.data.values[0][4:])
         self.stop()
 
@@ -249,11 +249,11 @@ class QueueInteraction(disnake.ui.View):
             if self.current_track == t:
                 txt += f"`╔{'='*50}`\n`║` **{index}º) [{fix_characters(t.title, limit=37)}]({t.uri})**\n" \
                        f"`║ ⏲️`  **{duration}**" + (f" - `リピート: {t.track_loops}`" if t.track_loops else "") + \
-                       " **|** " + (f"`✋` <@{t.requester}>" if not t.autoplay else f"`👍⠂おすすめ`") + f"\n`╚{'='*50}`\n"
+                       " **|** " + (f"`✋` <@{t.requester}>" if not t.autoplay else "`👍⠂おすすめ`") + f"\n`╚{'='*50}`\n"
             else:
                 txt += f"`┌ {index})` [`{fix_characters(t.title, limit=45)}`]({t.uri})\n" \
                        f"`└ ⏲️ {duration}`" + (f" - `リピート: {t.track_loops}`" if t.track_loops else "") + \
-                       f" **|** " + (f"`✋` <@{t.requester}>" if not t.autoplay else f"`👍⠂おすすめ`") + "\n"
+                       " **|** " + (f"`✋` <@{t.requester}>" if not t.autoplay else "`👍⠂おすすめ`") + "\n"
 
             opts.append(
                 disnake.SelectOption(
@@ -651,7 +651,7 @@ async def process_idle_embed(bot: BotCore, guild: disnake.Guild, guild_data: dic
 
     try:
         channel = bot.get_channel(int(guild_data["player_controller"]["channel"]))
-    except:
+    except Exception:
         return
 
     try:
@@ -846,7 +846,7 @@ class FavModalImport(disnake.ui.Modal):
 
             if (json_size := len(json_data)) > 25:
                 await inter.edit_original_message(
-                    f"ファイルのアイテム数が許可された最大数 (25) を超えています。")
+                    "ファイルのアイテム数が許可された最大数 (25) を超えています。")
                 return
 
             if (json_size + (user_favs := len(self.view.guild_data["player_controller"]["fav_links"]))) > 25:
@@ -1270,7 +1270,7 @@ class FavModalAdd(disnake.ui.Modal):
                     msg = f"**指定されたリンクのユーザー/チャンネルは存在しません:**\n{url}"
 
                     if source == "[YT]:":
-                        msg += f"\n\n`注意: リンクに @ 付きのユーザーが含まれているか確認してください。例: @ytchannel`"
+                        msg += "\n\n`注意: リンクに @ 付きのユーザーが含まれているか確認してください。例: @ytchannel`"
 
                     await inter.edit_original_message(
                         embed=disnake.Embed(
@@ -1283,7 +1283,7 @@ class FavModalAdd(disnake.ui.Modal):
                 if not info['entries']:
                     await inter.edit_original_message(
                         embed=disnake.Embed(
-                            description=f"**指定されたリンクのユーザー/チャンネルには公開プレイリストがありません...**",
+                            description="**指定されたリンクのユーザー/チャンネルには公開プレイリストがありません...**",
                             color=disnake.Color.red()
                         )
                     )
@@ -1529,13 +1529,13 @@ class FavMenuView(disnake.ui.View):
 
         try:
             self.components_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             for i in self.children[1].options:
                 i.default = self.current == i.value
-        except:
+        except Exception:
             pass
 
         for c in self.children:
@@ -1571,7 +1571,7 @@ class FavMenuView(disnake.ui.View):
         self.update_components()
 
         try:
-            cmd = f"</play:" + str(self.bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
+            cmd = "</play:" + str(self.bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
         except AttributeError:
             cmd = "/play"
 
@@ -1641,7 +1641,7 @@ class FavMenuView(disnake.ui.View):
                         return f"` {index:02} ` {e} [`{fix_characters(name[5:], 40)}`](<{url}>)"
                     return f"` {index:02} ` [`{fix_characters(name, 40)}`](<{url}>)"
 
-                txt += f"### 現在の連携:\n" + paginator("\n".join(
+                txt += "### 現在の連携:\n" + paginator("\n".join(
                     f"> {format_itg(self.bot, n+1, d)}" for n, d in enumerate(islice(self.data["integration_links"].items(), 22))), max_size=1400)[0]
 
                 if not self.light_mode:
@@ -1725,7 +1725,7 @@ class FavMenuView(disnake.ui.View):
             try:
                 url = f'[`{self.current}`]({self.data["fav_links"][self.current]})'
                 del self.data["fav_links"][self.current]
-            except:
+            except Exception:
                 await inter.edit_original_message(f"**リストに次の名前のお気に入りはありません:** {self.current}")
                 return
 
@@ -1765,7 +1765,7 @@ class FavMenuView(disnake.ui.View):
             try:
                 url = f'[`{self.current}`]({item})'
                 del self.data["integration_links"][self.current]
-            except:
+            except Exception:
                 await inter.send(f"**リストに次の名前の連携はありません:** {self.current}", ephemeral=True)
                 return
 
@@ -1952,7 +1952,7 @@ class FavMenuView(disnake.ui.View):
 
         try:
             self.components_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         await inter.response.edit_message(content="**マネージャーを閉じました。**", view=None)
@@ -1963,7 +1963,7 @@ class FavMenuView(disnake.ui.View):
 
         try:
             self.components_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         if self.mode == ViewMode.fav_manager:
@@ -2090,15 +2090,15 @@ class SetStageTitle(disnake.ui.View):
         '{requester.name}', '{requester.id}'
     )
 
-    placeholder_text = "```ansi\n[34;1m{track.title}[0m -> 曲名\n" \
-               "[34;1m{track.author}[0m -> アーティスト/投稿者/作者名\n" \
-               "[34;1m{track.duration}[0m -> 曲の長さ\n" \
-               "[34;1m{track.timestamp}[0m -> 曲の残り時間カウントダウン（ボイスチャンネルのみ）\n" \
-               "[34;1m{track.source}[0m -> 曲のソース（YouTube/Spotify/Soundcloud など）\n" \
-               "[34;1m{track.emoji}[0m -> 曲のソースの絵文字（ボイスチャンネルのみ）\n" \
-               "[34;1m{track.playlist}[0m -> 曲の元のプレイリスト名（ある場合）\n" \
-               "[34;1m{requester.name}[0m -> 曲をリクエストしたメンバーの名前/ニックネーム\n" \
-               "[34;1m{requester.id}[0m -> 曲をリクエストしたメンバーのID```\n" \
+    placeholder_text = "```ansi\n\x1b[34;1m{track.title}\x1b[0m -> 曲名\n" \
+               "\x1b[34;1m{track.author}\x1b[0m -> アーティスト/投稿者/作者名\n" \
+               "\x1b[34;1m{track.duration}\x1b[0m -> 曲の長さ\n" \
+               "\x1b[34;1m{track.timestamp}\x1b[0m -> 曲の残り時間カウントダウン（ボイスチャンネルのみ）\n" \
+               "\x1b[34;1m{track.source}\x1b[0m -> 曲のソース（YouTube/Spotify/Soundcloud など）\n" \
+               "\x1b[34;1m{track.emoji}\x1b[0m -> 曲のソースの絵文字（ボイスチャンネルのみ）\n" \
+               "\x1b[34;1m{track.playlist}\x1b[0m -> 曲の元のプレイリスト名（ある場合）\n" \
+               "\x1b[34;1m{requester.name}\x1b[0m -> 曲をリクエストしたメンバーの名前/ニックネーム\n" \
+               "\x1b[34;1m{requester.id}\x1b[0m -> 曲をリクエストしたメンバーのID```\n" \
                "例: 再生中 {track.title} | 投稿者: {track.author}\n\n" \
                "`注意: ボイスチャンネルでは、ステータスメッセージにカスタム絵文字を使用できます（私がいないサーバーや、あなたがいないサーバーの絵文字も含む）。`"
 
@@ -3062,7 +3062,7 @@ class SkinEditorMenu(disnake.ui.View):
             try:
                 if len(str(info["queue_max_entries"])) > 2:
                     info["queue_max_entries"] = 7
-            except:
+            except Exception:
                 pass
 
             try:
@@ -3147,7 +3147,7 @@ class SkinEditorMenu(disnake.ui.View):
                 player.process_hint()
 
             try:
-                cmd = f"</change_skin:" + str(self.bot.get_global_command_named("change_skin",
+                cmd = "</change_skin:" + str(self.bot.get_global_command_named("change_skin",
                                                                                              cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
             except AttributeError:
                 cmd = "/change_skin"

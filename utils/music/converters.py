@@ -79,29 +79,10 @@ def time_format(milliseconds: Union[int, float], use_names: bool = False) -> str
 
     if use_names:
 
-        times = []
-
-        for time_, name in (
-                (days, "dia"),
-                (hours, "hora"),
-                (minutes, "minuto"),
-                (seconds, "segundo")
-        ):
-            if not time_:
-                continue
-
-            times.append(f"{time_} {name}" + ("s" if time_ > 1 else ""))
-
-        try:
-            last_time = times.pop()
-        except IndexError:
-            last_time = None
-            times = ["1 segundo"]
-
-        strings = ", ".join(t for t in times)
-
-        if last_time:
-            strings += f" e {last_time}" if strings else last_time
+        # 例: 「1日2時間3分4秒」。0 の単位は省き、すべて 0 のときは「1秒」とする。
+        strings = "".join(
+            f"{time_}{name}" for time_, name in ((days, "日"), (hours, "時間"), (minutes, "分"), (seconds, "秒")) if time_
+        ) or "1秒"
 
     else:
 
@@ -111,7 +92,7 @@ def time_format(milliseconds: Union[int, float], use_names: bool = False) -> str
             strings = f"{hours}:{strings}"
 
         if days:
-            strings = (f"{days} dias" if days > 1 else f"{days} dia") + (f", {strings}" if strings != "00:00" else "")
+            strings = f"{days}日" + (f" {strings}" if strings != "00:00" else "")
 
     return strings
 
@@ -130,7 +111,7 @@ def string_to_seconds(time):
 
         return datetime.timedelta(**time_dict).total_seconds()
 
-    except:
+    except Exception:
         return
 
 

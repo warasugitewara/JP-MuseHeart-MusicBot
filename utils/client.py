@@ -43,6 +43,7 @@ from utils.music.models import music_mode, LavalinkPlayer, LavalinkPlaylist, Lav
 from utils.music.remote_lavalink_serverlist import get_lavalink_servers
 from utils.others import CustomContext, token_regex, sort_dict_recursively, terminate_process
 from utils.owner_panel import PanelView
+from utils.background_tasks import create_background_task
 from web_app import WSClient, start
 
 if os.name != "nt":
@@ -258,7 +259,7 @@ class BotPool:
         if self.lavalink_instance:
             try:
                 self.lavalink_instance.kill()
-            except:
+            except Exception:
                 traceback.print_exc()
 
         if not self.loop:
@@ -351,7 +352,7 @@ class BotPool:
             self.failed_bots[bot.identifier] = e
             try:
                 self.bots.remove(bot)
-            except:
+            except Exception:
                 pass
 
     async def run_bots(self, bots: List[BotCore]):
@@ -445,7 +446,7 @@ class BotPool:
                             break
 
         for bot in self.get_all_bots():
-            self.loop.create_task(self.connect_node(bot, data))
+            create_background_task(self.loop, self.connect_node(bot, data))
             await asyncio.sleep(1)
 
     def node_check(self, lavalink_servers: dict, start_local=True):
@@ -462,10 +463,10 @@ class BotPool:
                 'only_use_native_search_providers': self.config["ONLY_USE_NATIVE_SEARCH_PROVIDERS"],
                 'search_providers': self.config["SEARCH_PROVIDERS"].strip().split() or ["ytmsearch", "ytsearch"]
             }
-            self.loop.create_task(self.check_node(localnode))
+            create_background_task(self.loop, self.check_node(localnode))
 
         for data in lavalink_servers.values():
-            self.loop.create_task(self.check_node(data))
+            create_background_task(self.loop, self.check_node(data))
 
     def process_track_cls(self, data: list, playlists: dict = None):
 
@@ -525,7 +526,7 @@ class BotPool:
                 self.emoji_data = json.load(f)
         except FileNotFoundError:
             pass
-        except:
+        except Exception:
             traceback.print_exc()
 
         if not config["DEFAULT_PREFIX"]:
@@ -714,7 +715,7 @@ class BotPool:
         try:
             self.commit = check_output(['git', 'rev-parse', 'HEAD']).decode('ascii').strip()
             print(f"📥 - コミットバージョン: {self.commit}")
-        except:
+        except Exception:
             self.commit = None
 
         # 以前は `git remote -v` の1行目を [7:] で切り出していたため、リモート名が
@@ -776,7 +777,7 @@ class BotPool:
 
             try:
                 token = token.split().pop()
-            except:
+            except Exception:
                 pass
 
             if not token:
@@ -785,7 +786,7 @@ class BotPool:
 
             try:
                 test_guilds = list([int(i) for i in self.config[f"TEST_GUILDS_{bot_name}"].split("||")])
-            except:
+            except Exception:
                 test_guilds = None
 
             bot = BotCore(
@@ -861,7 +862,7 @@ class BotPool:
                             f"cmd log: [user: {inter.author} - {inter.author.id}] - [guild: {inter.guild.name} - {inter.guild.id}]"
                             f" - [cmd: {inter.data.name}] {datetime.datetime.utcnow().strftime('%d/%m/%Y - %H:%M:%S')} (UTC) - {inter.filled_options}\n" + (
                                         "-" * 15))
-                    except:
+                    except Exception:
                         traceback.print_exc()
 
                 if not inter.guild_id:
@@ -947,7 +948,7 @@ class BotPool:
 
                 bot.bot_ready = True
 
-            bot.loop.create_task(initial_setup())
+            create_background_task(bot.loop, initial_setup())
 
             if guild_id:
                 bot.exclusive_guild_id = int(guild_id)
@@ -985,22 +986,22 @@ class BotPool:
 
         message = ""
 
-        self.loop.create_task(self.setup_pool_extras())
+        create_background_task(self.loop, self.setup_pool_extras())
 
         if os.environ.get("UPTIME_KUMA_PUSH_URL"):
             from utils.uptime_kuma import kuma_heartbeat
-            self.loop.create_task(kuma_heartbeat())
+            create_background_task(self.loop, kuma_heartbeat())
 
         if not self.bots:
 
             message = "ボットのトークンが正しく設定されていません！"
 
             if os.environ.get("REPL_SLUG"):
-                message += f"トークンがReplitのsecretsに追加されているか確認してください"
+                message += "トークンがReplitのsecretsに追加されているか確認してください"
 
                 print(message + ": 設定ガイド: https://gist.github.com/zRitsu/70737984cbe163f890dae05a80a3ddbe#2---com-o-projeto-j%C3%A1-criado-prossiga-as-etapas-abaixo")
 
-                message += f'. <a href="https://gist.github.com/zRitsu/70737984cbe163f890dae05a80a3ddbe#2---com-o-projeto-j%C3%A1-criado-prossiga-as-etapas-abaixo" target="_blank">ここをクリック</a>して設定ガイドをご覧ください。'
+                message += '. <a href="https://gist.github.com/zRitsu/70737984cbe163f890dae05a80a3ddbe#2---com-o-projeto-j%C3%A1-criado-prossiga-as-etapas-abaixo" target="_blank">ここをクリック</a>して設定ガイドをご覧ください。'
 
             else:
                 message += " トークンがENV/ENVIRONMENTまたは.envファイルに設定されているか確認してください"
@@ -1012,10 +1013,10 @@ class BotPool:
         else:
 
             if start_local:
-                self.loop.create_task(self.start_lavalink())
+                create_background_task(self.loop, self.start_lavalink())
 
             if self.spotify and not self.spotify.spotify_cache:
-                self.loop.create_task(self.spotify.get_access_token())
+                create_background_task(self.loop, self.spotify.get_access_token())
 
             self.node_check(LAVALINK_SERVERS, start_local=start_local)
 
@@ -1024,8 +1025,8 @@ class BotPool:
             self.cache_updater_task = self.loop.create_task(self.cache_updater())
 
             if not message:
-                self.loop.create_task(self.run_bots(self.get_all_bots()))
-                self.loop.create_task(self.connect_rpc_ws())
+                create_background_task(self.loop, self.run_bots(self.get_all_bots()))
+                create_background_task(self.loop, self.connect_rpc_ws())
 
             try:
                 start(self, message=message)
@@ -1039,7 +1040,7 @@ class BotPool:
 
             self.cache_updater_task = self.loop.create_task(self.cache_updater())
 
-            self.loop.create_task(self.connect_rpc_ws())
+            create_background_task(self.loop, self.connect_rpc_ws())
 
             try:
                 self.loop.run_until_complete(
@@ -1312,7 +1313,7 @@ class BotCore(commands.AutoShardedBot):
 
         try:
             ctx.player = self.music.players[message.guild.id]
-        except:
+        except Exception:
             pass
 
         if self.config["ENABLE_SONGREQUEST_MENTION"] and not ctx.valid and message.content.startswith(self.user.mention) and message.author.voice:

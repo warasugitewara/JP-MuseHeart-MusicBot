@@ -190,12 +190,12 @@ def load_config():
 
     try:
         CONFIG.update(dotenv_values())
-    except:
+    except Exception:
         pass
 
     try:
         CONFIG["EMBED_COLOR"] = disnake.Color(int(CONFIG["EMBED_COLOR"], 16))
-    except:
+    except Exception:
         CONFIG["EMBED_COLOR"] = None
 
     # converter strings que requer número int.

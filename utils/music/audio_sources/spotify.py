@@ -90,7 +90,7 @@ class SpotifyClient(SharedSessionMixin):
                                    f"{str(response.url).replace('api.', 'open.').replace('/v1/', '/').replace('s/', '/')}")
             elif response.status == 429:
                 self.disabled = True
-                print(f"⚠️ - Spotify: レート制限(429)により内部サポートを無効化しました。")
+                print("⚠️ - Spotify: レート制限(429)により内部サポートを無効化しました。")
                 return
             else:
                 response.raise_for_status()
@@ -361,7 +361,7 @@ class SpotifyClient(SharedSessionMixin):
 
             try:
                 thumb = result["tracks"][0]["album"]["images"][0]["url"]
-            except:
+            except Exception:
                 thumb = ""
 
             if result["tracks"] is None:

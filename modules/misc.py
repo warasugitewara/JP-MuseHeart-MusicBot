@@ -457,7 +457,7 @@ class Misc(commands.Cog):
 
         try:
             lavalink_ram = psutil.Process(self.bot.pool.lavalink_instance.pid).memory_info().rss
-        except:
+        except Exception:
             lavalink_ram = 0
 
         python_ram = psutil.Process(getpid()).memory_info().rss
@@ -472,7 +472,7 @@ class Misc(commands.Cog):
 
         try:
             color = bot.get_color(inter.guild.me if inter.guild else guild.me)
-        except:
+        except Exception:
             color = bot.get_color()
 
         embed = disnake.Embed(description="", color=color)
@@ -589,7 +589,7 @@ class Misc(commands.Cog):
         if len(allbots) < 2:
 
             embed.description += "### 統計 (現在のボット):\n" \
-                                 f"> 🏙️ **⠂サーバー数:** `{(svcount:=len(bot.guilds)):,}`\n" \
+                                 f"> 🏙️ **⠂サーバー数:** `{len(bot.guilds):,}`\n" \
                                  f"> 👥 **⠂ユーザー数:** `{user_count:,}`\n"
 
             if bot_count:
@@ -625,7 +625,7 @@ class Misc(commands.Cog):
             embed.description += f"> 💤 **⠂非アクティブなプレーヤー:** `{inactive_players_other_bots:,}`\n"
 
         if listeners:
-            embed.description += f"> 🎧 **⠂現在のリスナー:** `{(lcount:=len(listeners)):,}`\n"
+            embed.description += f"> 🎧 **⠂現在のリスナー:** `{len(listeners):,}`\n"
 
         if bot.pool.commit:
             embed.description += f"> 📥 **⠂現在のコミット:** [`{bot.pool.commit[:7]}`]({bot.pool.remote_git_url}/commit/{bot.pool.commit})\n"
@@ -907,7 +907,7 @@ class Misc(commands.Cog):
 
         try:
             self.task.cancel()
-        except:
+        except Exception:
             pass
 
 

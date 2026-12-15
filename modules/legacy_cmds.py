@@ -28,6 +28,7 @@ from utils.music.models import LavalinkPlayer
 from utils.others import CustomContext, string_to_file, token_regex, CommandArgparse, \
     select_bot_pool
 from utils.owner_panel import panel_command, PanelView
+from utils.background_tasks import create_background_task
 
 
 def format_git_log(data_list: list):
@@ -155,7 +156,7 @@ class Owner(commands.Cog):
 
         try:
             self.bot.pool.lavalink_instance.kill()
-        except:
+        except Exception:
             pass
 
         async with ctx.typing():
@@ -227,7 +228,7 @@ class Owner(commands.Cog):
                 continue
             try:
                 del sys.modules[m]
-            except:
+            except Exception:
                 continue
 
         self.bot.pool.load_skins()
@@ -285,11 +286,15 @@ class Owner(commands.Cog):
 
         txt = ""
 
+        # ANSI のエスケープ文字。Python 3.11 は f-string の式の中にバックスラッシュを書けないため外に出す。
+        loaded_sep = " \x1b[0;37m| \x1b[0;34m"
+        failed_sep = " \x1b[0;37m| \x1b[0;31m"
+
         if loaded := data["loaded"] + data["reloaded"]:
-            txt += f'**読み込み/再読み込みされたモジュール:** ```ansi\n[0;34m{" [0;37m| [0;34m".join(loaded)}```\n'
+            txt += f'**読み込み/再読み込みされたモジュール:** ```ansi\n\x1b[0;34m{loaded_sep.join(loaded)}```\n'
 
         if data["failed"]:
-            txt += f'**失敗したモジュール:** ```ansi\n[0;31m{" [0;37m| [0;31m".join(data["failed"])}```\n'
+            txt += f'**失敗したモジュール:** ```ansi\n\x1b[0;31m{failed_sep.join(data["failed"])}```\n'
 
         if not txt:
             raise GenericError("**モジュールが見つかりませんでした...**")
@@ -329,7 +334,7 @@ class Owner(commands.Cog):
         try:
             with open(file) as f:
                 requirements_old = f.read()
-        except:
+        except Exception:
             pass
 
         args, unknown = self.bot.get_command("update").extras['flags'].parse_known_args(opts.split())
@@ -408,10 +413,10 @@ class Owner(commands.Cog):
             )
             await ctx.send(embed=embed, view=self.owner_view)
 
-            self.bot.loop.create_task(self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
+            create_background_task(self.bot.loop, self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
 
         else:
-            self.bot.loop.create_task(self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
+            create_background_task(self.bot.loop, self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
             return txt
 
     async def update_deps(self, ctx, original_reqs, args, use_poetry=False):
@@ -462,7 +467,7 @@ class Owner(commands.Cog):
                     embed=disnake.Embed(
                         description="**ターミナル/シェルで以下のコマンドを使用して依存関係を更新する必要があります:**\n"
                                     f"```sh\n{txt}{cmd}```\nまたは次のコマンドを使用してください: "
-                                    f"```ansi\n[34;1m{prefix}update --force --pip[0m``` \n"
+                                    f"```ansi\n\x1b[34;1m{prefix}update --force --pip\x1b[0m``` \n"
                                     f"**注意:** ホスティング環境によっては（150MBの空きRAMと0.5vCPUがない場合）、"
                                     f"上記のオプションや下の依存関係インストールボタンを使用する代わりに、"
                                     f"requirements.txtファイルを送信する必要があります...",
@@ -680,7 +685,7 @@ class Owner(commands.Cog):
         await self.bot.update_global_data(ctx.author.id, user_data, db_name=DBModel.users)
 
         embed = disnake.Embed(
-            description=f"**ユーザープレフィックスが正常に削除されました。**",
+            description="**ユーザープレフィックスが正常に削除されました。**",
             color=self.bot.get_color(ctx.guild.me)
         )
 
@@ -728,7 +733,7 @@ class Owner(commands.Cog):
 
         try:
             env_file = dotenv.dotenv_values("./.env")
-        except:
+        except Exception:
             env_file = {}
 
         try:
@@ -802,7 +807,7 @@ class Owner(commands.Cog):
         if (filesize:=(os.path.getsize("source.zip")) / 1024) > 25600:
             try:
                 os.remove("./source.zip")
-            except:
+            except Exception:
                 pass
             raise GenericError(f"**ファイルサイズが25MBの制限を超えました（現在のサイズ: {humanize.naturalsize(filesize)}）**")
 
@@ -840,7 +845,7 @@ class Owner(commands.Cog):
 
         try:
             os.remove("./source.zip")
-        except:
+        except Exception:
             pass
 
         with ZipFile("./source.zip", 'a') as zipf:
@@ -1037,7 +1042,7 @@ class Owner(commands.Cog):
                 components=None, embed=None
             )
         else:
-            self.bot.loop.create_task(ctx.message.add_reaction("👍"))
+            create_background_task(self.bot.loop, ctx.message.add_reaction("👍"))
 
         while not ctx.guild.me.voice:
             await asyncio.sleep(1)

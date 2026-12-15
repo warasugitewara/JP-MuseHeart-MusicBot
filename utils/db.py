@@ -291,7 +291,7 @@ class MongoDatabase(BaseDB):
 
                 try:
                     shutil.move(f"./local_dbs/{f}", f"./local_dbs/backups/{f}")
-                except:
+                except Exception:
                     traceback.print_exc()
 
     async def get_data(self, id_: int, *, db_name: Union[DBModel.guilds, DBModel.users],

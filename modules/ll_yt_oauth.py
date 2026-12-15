@@ -106,7 +106,7 @@ class YtOauthView(disnake.ui.View):
 
         try:
             self.bot.pool.yt_oauth_loop.cancel()
-        except:
+        except Exception:
             pass
 
         async with aiohttp.ClientSession() as session:
@@ -139,12 +139,12 @@ class YtOauthLL(commands.Cog):
 
         try:
             self.bot.pool.yt_oauth_loop.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self.bot.pool.yt_oauth_loop_command.cancel()
-        except:
+        except Exception:
             pass
 
         self.bot.pool.yt_oauth_loop_command = self.bot.loop.create_task(self.oauth_command(ctx))
@@ -157,9 +157,9 @@ class YtOauthLL(commands.Cog):
 
         embed = disnake.Embed(
             color=color,
-            description=f"## Googleアカウントのrefresh-tokenを取得\n\n"
-                        f"⚠️ **注意！** Googleによるアカウント停止のリスクが高いため、個人用アカウントではなく、"
-                        f"使い捨てアカウントを使用（または作成）してください（電話番号やリカバリーメールが登録されているアカウントの使用は避けてください。新規作成する場合も電話番号やリカバリーメールの登録は避けてください）。"
+            description="## Googleアカウントのrefresh-tokenを取得\n\n"
+                        "⚠️ **注意！** Googleによるアカウント停止のリスクが高いため、個人用アカウントではなく、"
+                        "使い捨てアカウントを使用（または作成）してください（電話番号やリカバリーメールが登録されているアカウントの使用は避けてください。新規作成する場合も電話番号やリカバリーメールの登録は避けてください）。"
         )
 
         msg = await ctx.send(embed=embed, view=view)
@@ -198,8 +198,8 @@ class YtOauthLL(commands.Cog):
         embed = disnake.Embed(
             color=color,
             description=f"## アカウント確認:\n"
-                        f"**認証されたメールアドレス:** ```ansi\n[31;1m{data['email']}[0m``` "
-                        f"**名前:** ```ansi\n[31;1m{name}[0m``` "
+                        f"**認証されたメールアドレス:** ```ansi\n\x1b[31;1m{data['email']}\x1b[0m``` "
+                        f"**名前:** ```ansi\n\x1b[31;1m{name}\x1b[0m``` "
                         "⚠️ 注意！このアカウントが個人用の場合は、「いいえ」ボタンをクリックして、使い捨てアカウントを使用（または作成）してください！"
         ).set_thumbnail(data["picture"])
 
@@ -284,8 +284,8 @@ class YtOauthLL(commands.Cog):
         await func(embed=disnake.Embed(
             color=color,
             description=f"### GoogleアカウントのrefreshTokenを正常に取得しました！\n```{refresh_token}``` "
-                        f"**認証されたユーザー:**  ```ansi\n[34;1m{name}[0m``` "
-                        f"**メールアドレス:** ```ansi\n[34;1m{data['email']}[0m``` "
+                        f"**認証されたユーザー:**  ```ansi\n\x1b[34;1m{name}\x1b[0m``` "
+                        f"**メールアドレス:** ```ansi\n\x1b[34;1m{data['email']}\x1b[0m``` "
                         f"**備考:**\n" + "\n".join(f"* {t}" for t in txts)
         ).set_thumbnail(data["picture"]), view=None)
 

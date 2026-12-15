@@ -28,8 +28,8 @@ from utils.music.errors import GenericError, PoolException
 from utils.music.filters import AudioFilter
 from utils.music.lastfm_tools import LastFmException
 from utils.music.skin_utils import skin_converter
-from utils.music.track_encoder import encode_track, DataWriter
 from utils.others import music_source_emoji, send_idle_embed, PlayerControls, string_to_file, redact_secrets
+from utils.background_tasks import create_background_task
 from wavelink import TrackStart, TrackEnd
 
 if TYPE_CHECKING:
@@ -94,7 +94,7 @@ class PartialPlaylist:
             pass
         try:
             return self.tracks[0].thumb
-        except:
+        except Exception:
             return ""
 
 
@@ -328,7 +328,7 @@ class LavalinkPlaylist:
             pass
         try:
             return self.tracks[0].thumb
-        except:
+        except Exception:
             return ""
 
 
@@ -347,7 +347,7 @@ class LavalinkTrack(wavelink.Track):
 
         try:
             self.info['sourceName']
-        except:
+        except Exception:
             self.info['sourceName'] = 'LavalinkTrack'
 
         try:
@@ -390,7 +390,7 @@ class LavalinkTrack(wavelink.Track):
             if "?in=" not in self.uri:
                 try:
                     self.info['uri'] = f"{self.uri}?in=" + self.playlist_url.split("soundcloud.com/")[1]
-                except:
+                except Exception:
                     pass
 
         elif thumb:=kwargs.get("thumb"):
@@ -629,7 +629,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self.initial_hints.extend(kwargs.pop("extra_hints"))
-        except:
+        except Exception:
             pass
 
         self.lastfm_users = {}
@@ -717,7 +717,7 @@ class LavalinkPlayer(wavelink.Player):
 
             try:
                 embed.description += f"\n**チャンネル:** `{disnake.utils.escape_markdown(self.guild.me.voice.channel.name)} [{self.guild.me.voice.channel.id}]`\n"
-            except:
+            except Exception:
                 pass
 
             embed.description += f"**日時:** <t:{int(disnake.utils.utcnow().timestamp())}:F>"
@@ -768,10 +768,10 @@ class LavalinkPlayer(wavelink.Player):
                 else:
                     if self.text_channel:
                         try:
-                            self.bot.loop.create_task(self.text_channel.send(embed=disnake.Embed(
+                            create_background_task(self.bot.loop, self.text_channel.send(embed=disnake.Embed(
                                 description=msg,
                                 color=self.bot.get_color(self.guild.me)), delete_after=7))
-                        except:
+                        except Exception:
                             traceback.print_exc()
                     await self.destroy()
                     return
@@ -954,7 +954,7 @@ class LavalinkPlayer(wavelink.Player):
 
                     try:
                         self.message_updater_task.cancel()
-                    except:
+                    except Exception:
                         pass
 
                     await self.track_end()
@@ -1072,7 +1072,7 @@ class LavalinkPlayer(wavelink.Player):
 
                             try:
                                 self._new_node_task.cancel()
-                            except:
+                            except Exception:
                                 pass
                             self._new_node_task = self.bot.loop.create_task(
                                 self._wait_for_new_node(ignore_node=self.node))
@@ -1094,7 +1094,7 @@ class LavalinkPlayer(wavelink.Player):
                         self.queue.appendleft(track)
                         try:
                             self._new_node_task.cancel()
-                        except:
+                        except Exception:
                             pass
                         self._new_node_task = self.bot.loop.create_task(self._wait_for_new_node())
                         await send_report()
@@ -1109,7 +1109,7 @@ class LavalinkPlayer(wavelink.Player):
 
                         try:
                             new_node = [n for n in self.bot.music.nodes.values() if n != self.node and n.is_available and "ytsearch" in n.search_providers][0]
-                        except:
+                        except Exception:
                             new_node = None
 
                         if new_node:
@@ -1182,7 +1182,7 @@ class LavalinkPlayer(wavelink.Player):
 
                     try:
                         self.message_updater_task.cancel()
-                    except:
+                    except Exception:
                         pass
 
                     await self.track_end()
@@ -1191,7 +1191,7 @@ class LavalinkPlayer(wavelink.Player):
 
                     try:
                         self.set_command_log(text=f"曲 [{fix_characters(self.current.single_title, 25)}](<{self.current.uri}>) が停止しました。", emoji="⚠️", controller=True)
-                    except:
+                    except Exception:
                         pass
 
                     await self.process_next()
@@ -1268,7 +1268,7 @@ class LavalinkPlayer(wavelink.Player):
         try:
             (self.bot.player_static_skins[self.skin_static]
              if self.static else self.bot.player_skins[self.skin]).setup_features(self)
-        except:
+        except Exception:
             # このコミット以前にユーザーが作成したカスタムスキンの問題を解決するための一時的な行
             self.auto_update = 0
             self.controller_mode = True
@@ -1298,7 +1298,7 @@ class LavalinkPlayer(wavelink.Player):
                     continue
 
                 try:
-                    self.bot.user.id
+                    b.user.id
                 except AttributeError:
                     self.retry_setup_hints = True
                     continue
@@ -1348,7 +1348,7 @@ class LavalinkPlayer(wavelink.Player):
     def start_members_timeout(self, check: bool, force: bool = False, idle_timeout = None):
         try:
             self.members_timeout_task.cancel()
-        except:
+        except Exception:
             pass
         self.members_timeout_task = self.bot.loop.create_task(self.members_timeout(check=check, force=force,
                                                                                    idle_timeout=idle_timeout))
@@ -1359,7 +1359,7 @@ class LavalinkPlayer(wavelink.Player):
 
             try:
                 self.auto_skip_track_task.cancel()
-            except:
+            except Exception:
                 pass
 
             self.auto_skip_track_task = None
@@ -1389,7 +1389,7 @@ class LavalinkPlayer(wavelink.Player):
             if vc and [m for m in vc.members if not m.bot and not (m.voice.deaf or m.voice.self_deaf)]:
                 try:
                     self.auto_skip_track_task.cancel()
-                except:
+                except Exception:
                     pass
                 return
 
@@ -1409,7 +1409,7 @@ class LavalinkPlayer(wavelink.Player):
             if vc and [m for m in vc.members if not m.bot and not (m.voice.deaf or m.voice.self_deaf)]:
                 try:
                     self.auto_skip_track_task.cancel()
-                except:
+                except Exception:
                     pass
                 return
 
@@ -1425,7 +1425,7 @@ class LavalinkPlayer(wavelink.Player):
             self.current = track
             try:
                 self.auto_skip_track_task.cancel()
-            except:
+            except Exception:
                 pass
             self.set_command_log(
                 emoji="🪫",
@@ -1467,7 +1467,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             return self.queue_autoplay.popleft()
-        except:
+        except Exception:
             pass
 
         if self.locked:
@@ -1641,7 +1641,7 @@ class LavalinkPlayer(wavelink.Player):
 
                     try:
                         author = self.lastfm_artists.pop(0)
-                    except:
+                    except Exception:
                         author = track_data.author
                         
                     if track_data.info["sourceName"] == "youtube" and self.native_yt:
@@ -1698,7 +1698,7 @@ class LavalinkPlayer(wavelink.Player):
 
                         try:
                             tracks = tracks.tracks
-                        except:
+                        except Exception:
                             pass
 
                         if not tracks:
@@ -1755,7 +1755,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             tracks = [t for t in tracks if not [u for u in tracks_search if t.uri.startswith(u.uri)]]
-        except:
+        except Exception:
             pass
 
         if track:
@@ -1792,16 +1792,16 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             return self.queue_autoplay.popleft()
-        except:
+        except Exception:
             try:
                 return self.played.popleft()
-            except:
+            except Exception:
                 return None
 
     def start_auto_skip(self):
         try:
             self.auto_skip_track_task.cancel()
-        except:
+        except Exception:
             pass
         self.auto_skip_track_task = self.bot.loop.create_task(self.auto_skip_track())
 
@@ -1810,7 +1810,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self.lyric_task.cancel()
-        except:
+        except Exception:
             pass
 
         if self.locked or self.is_closing:
@@ -1823,14 +1823,14 @@ class LavalinkPlayer(wavelink.Player):
         if not self.node or not self.node.is_available:
             try:
                 self._new_node_task.cancel()
-            except:
+            except Exception:
                 pass
             self._new_node_task = self.bot.loop.create_task(self._wait_for_new_node())
             return
 
         try:
             self.track_load_task.cancel()
-        except:
+        except Exception:
             pass
         self.track_load_task = self.bot.loop.create_task(self._process_next(start_position=start_position, inter=inter,
                                                                             force_np=force_np))
@@ -1859,7 +1859,7 @@ class LavalinkPlayer(wavelink.Player):
 
             try:
                 self.idle_task.cancel()
-            except:
+            except Exception:
                 pass
 
             if not self.controller_mode and self.idle_task:
@@ -1870,7 +1870,7 @@ class LavalinkPlayer(wavelink.Player):
             try:
                 track = self.queue.popleft()
 
-            except:
+            except Exception:
 
                 try:
 
@@ -1974,7 +1974,7 @@ class LavalinkPlayer(wavelink.Player):
 
                             try:
                                 encoded_track = partial_data[0].id
-                            except:
+                            except Exception:
                                 pass
 
                         else:
@@ -2114,7 +2114,7 @@ class LavalinkPlayer(wavelink.Player):
                 self.current = track
                 self.current_encoded = None
                 self.start_auto_skip()
-                self.bot.loop.create_task(self.node.on_event(TrackStart({"track": track, "player": self,"node": self.node})))
+                create_background_task(self.bot.loop, self.node.on_event(TrackStart({"track": track, "player": self,"node": self.node})))
                 self.set_command_log(
                     emoji="🪫",
                     text="プレイヤーは**[省電力モード]**で動作しています（メンバーがチャンネル "
@@ -2235,7 +2235,7 @@ class LavalinkPlayer(wavelink.Player):
         controller_opts = [
             disnake.SelectOption(
                 emoji="<:add_music:588172015760965654>", value=PlayerControls.add_song, label="曲を追加",
-                description=f"新しい曲/プレイリストを再生します。"
+                description="新しい曲/プレイリストを再生します。"
             ),
         ]
 
@@ -2243,7 +2243,7 @@ class LavalinkPlayer(wavelink.Player):
 
             try:
                 play_txt = self.played[-1].title
-            except:
+            except Exception:
                 play_txt = self.last_track.title
 
             controller_opts.extend(
@@ -2271,7 +2271,7 @@ class LavalinkPlayer(wavelink.Player):
         controller_opts.append(
             disnake.SelectOption(
                 emoji="🛑", value=PlayerControls.stop, label="終了",
-                description=f"プレイヤーを終了してチャンネルから切断します。"
+                description="プレイヤーを終了してチャンネルから切断します。"
             ),
         )
 
@@ -2317,7 +2317,7 @@ class LavalinkPlayer(wavelink.Player):
         try:
             if isinstance(self.text_channel.parent, disnake.ForumChannel) and self.static:
                 kwargs["content"] = "💤 新しい曲を待っています..."
-        except:
+        except Exception:
             pass
 
         try:
@@ -2377,9 +2377,9 @@ class LavalinkPlayer(wavelink.Player):
                 if self.text_channel:
                     embed = disnake.Embed(
                         description=msg, color=self.bot.get_color(self.guild.me))
-                    self.bot.loop.create_task(self.text_channel.send(
+                    create_background_task(self.bot.loop, self.text_channel.send(
                         embed=embed, delete_after=120, allowed_mentions=self.allowed_mentions))
-        except:
+        except Exception:
             print(traceback.format_exc())
 
         await self.destroy()
@@ -2570,7 +2570,7 @@ class LavalinkPlayer(wavelink.Player):
             try:
                 if self.static and isinstance(self.text_channel.parent, disnake.ForumChannel):
                     data["content"] = f"`{'▶️' if not self.paused else '⏸️'} {fix_characters(self.current.title, 50)}` |\n\n" + (data.get("content") or "")
-            except:
+            except Exception:
                 pass
 
         if not self.controller_mode:
@@ -2600,7 +2600,7 @@ class LavalinkPlayer(wavelink.Player):
             else:
                 try:
                     self.message_updater_task.cancel()
-                except:
+                except Exception:
                     pass
                 self.message = await self.text_channel.send(allowed_mentions=self.allowed_mentions, **data)
 
@@ -2878,7 +2878,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self.message_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         if self.static:
@@ -2991,49 +2991,49 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self.reconnect_voice_channel_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self.members_timeout_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self.auto_skip_track_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self._queue_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self.message_updater_task.cancel()
-        except:
+        except Exception:
             pass
         self.message_updater_task = None
 
         try:
             self._new_node_task.cancel()
-        except:
+        except Exception:
             pass
         self._new_node_task = None
 
         try:
             self.idle_task.cancel()
-        except:
+        except Exception:
             pass
         self.idle_task = None
 
         if self.guild.me:
 
-            self.bot.loop.create_task(self.update_stage_topic(reconnect=False, clear=True))
+            create_background_task(self.bot.loop, self.update_stage_topic(reconnect=False, clear=True))
 
             try:
                 vc = self.guild.voice_client.channel
-            except:
+            except Exception:
                 vc = self.last_channel
 
             try:
@@ -3128,12 +3128,12 @@ class LavalinkPlayer(wavelink.Player):
                                 kw = self.get_skin(disable=True)
                                 try:
                                     del kw['flags']
-                                except:
+                                except Exception:
                                     pass
                         else:
                             try:
                                 func = self.message.edit
-                            except:
+                            except Exception:
                                 func = None
 
                         if func:
@@ -3208,7 +3208,7 @@ class LavalinkPlayer(wavelink.Player):
             self.current = None
             self.current_encoded = None
             self.last_update = 0
-            self.bot.loop.create_task(self.node.on_event(TrackEnd({"track": self.current, "player": self, "node": self.node, "reason": "FINISHED"})))
+            create_background_task(self.bot.loop, self.node.on_event(TrackEnd({"track": self.current, "player": self, "node": self.node, "reason": "FINISHED"})))
             return
 
         except asyncio.CancelledError:
@@ -3294,7 +3294,7 @@ class LavalinkPlayer(wavelink.Player):
                 try:
                     if result[0].info["sourceName"] == "bandcamp":
                         check_duration = False
-                except:
+                except Exception:
                     pass
 
                 has_exclude_tags = any(tag for tag in exclude_tags if tag.lower() in track.title.lower())
@@ -3321,7 +3321,7 @@ class LavalinkPlayer(wavelink.Player):
             if not selected_track:
                 try:
                     selected_track = tracks[0]
-                except:
+                except Exception:
                     if exceptions:
                         print("PartialTrackの解決に失敗しました:\n" + "\n".join(repr(e) for e in exceptions))
                     return
@@ -3361,7 +3361,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self.auto_skip_track_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
@@ -3428,7 +3428,7 @@ class LavalinkPlayer(wavelink.Player):
                             txt = f"プレイヤーが音楽サーバー **{self.node.identifier}** に再接続しました。"
                         self.set_command_log(emoji="📶", text=txt, controller=True)
                         self.update = True
-                except:
+                except Exception:
                     print(traceback.format_exc())
                 self._new_node_task = None
                 return
@@ -3498,7 +3498,7 @@ class LavalinkPlayer(wavelink.Player):
                 else:
                     try:
                         self._rpc_update_task.cancel()
-                    except:
+                    except Exception:
                         pass
                     self._rpc_update_task = self.bot.loop.create_task(self._send_rpc_data(users, stats))
                 return
@@ -3538,7 +3538,7 @@ class LavalinkPlayer(wavelink.Player):
                 try:
                     stats["idle_endtime"] = int(self.idle_endtime.timestamp())
                     stats["idle_starttime"] = self.idle_start_timestamp
-                except:
+                except Exception:
                     pass
 
             else:
@@ -3590,7 +3590,7 @@ class LavalinkPlayer(wavelink.Player):
 
                 try:
                     self._rpc_update_task.cancel()
-                except:
+                except Exception:
                     pass
 
                 self._rpc_update_task = self.bot.loop.create_task(self._send_rpc_data(users, stats))
@@ -3615,7 +3615,7 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self._queue_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         await cog.save_info(self)
@@ -3659,7 +3659,7 @@ class LavalinkPlayer(wavelink.Player):
         self.locked = False
 
     async def destroy(self, *, force: bool = False, inter: disnake.MessageInteraction = None):
-        self.bot.loop.create_task(self.process_destroy(force=force, inter=inter))
+        create_background_task(self.bot.loop, self.process_destroy(force=force, inter=inter))
 
     async def process_destroy(self, force: bool = False, inter: disnake.MessageInteraction = None):
 
@@ -3670,17 +3670,17 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             self.track_load_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self.event_queue_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             self.lyric_task.cancel()
-        except:
+        except Exception:
             pass
 
         await self.cleanup(inter)

@@ -43,7 +43,7 @@ def get_lavalink_servers():
 
     lavalink_nodes = {}
 
-    print(f"Lavalinkサーバーリストをダウンロードしています。取得元: https://lavalink-list.darrennathanael.com/\n"
+    print("Lavalinkサーバーリストをダウンロードしています。取得元: https://lavalink-list.darrennathanael.com/\n"
           "注意: これらは公開Lavalinkサーバーのため、動作が不安定な場合があります。")
 
     for url_type, url in lavalink_urls.items():
