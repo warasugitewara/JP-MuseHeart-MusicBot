@@ -28,6 +28,7 @@ from utils.music.models import LavalinkPlayer
 from utils.others import CustomContext, string_to_file, token_regex, CommandArgparse, \
     select_bot_pool
 from utils.owner_panel import panel_command, PanelView
+from utils.background_tasks import create_background_task
 
 
 def format_git_log(data_list: list):
@@ -412,10 +413,10 @@ class Owner(commands.Cog):
             )
             await ctx.send(embed=embed, view=self.owner_view)
 
-            self.bot.loop.create_task(self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
+            create_background_task(self.bot.loop, self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
 
         else:
-            self.bot.loop.create_task(self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
+            create_background_task(self.bot.loop, self.update_deps(ctx, requirements_old, args, use_poetry=use_poetry))
             return txt
 
     async def update_deps(self, ctx, original_reqs, args, use_poetry=False):
@@ -1041,7 +1042,7 @@ class Owner(commands.Cog):
                 components=None, embed=None
             )
         else:
-            self.bot.loop.create_task(ctx.message.add_reaction("👍"))
+            create_background_task(self.bot.loop, ctx.message.add_reaction("👍"))
 
         while not ctx.guild.me.voice:
             await asyncio.sleep(1)

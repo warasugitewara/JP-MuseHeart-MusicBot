@@ -40,6 +40,7 @@ from utils.music.models import LavalinkPlayer, LavalinkTrack, LavalinkPlaylist, 
 from utils.others import check_cmd, send_idle_embed, CustomContext, PlayerControls, queue_track_index, \
     pool_command, string_to_file, redact_secrets, CommandArgparse, music_source_emoji_url, song_request_buttons, \
     select_bot_pool, ProgressBar, update_inter, get_source_emoji_cfg, music_source_emoji
+from utils.background_tasks import create_background_task
 
 sc_recommended = re.compile(r"https://soundcloud\.com/.*/recommended$")
 sc_profile_regex = re.compile(r"<?https://soundcloud\.com/[a-zA-Z0-9_-]+>?$")
@@ -2797,7 +2798,7 @@ class Music(commands.Cog):
 
         player.loop = mode
 
-        bot.loop.create_task(player.process_rpc())
+        create_background_task(bot.loop, player.process_rpc())
 
         await self.interaction_message(inter, txt, emoji=emoji)
 
@@ -7527,7 +7528,7 @@ class Music(commands.Cog):
                     if isinstance(before.channel, disnake.VoiceChannel) and member not in before.channel.members:
                         player.stage_title_event = False
                         if player.last_stage_title:
-                            self.bot.loop.create_task(player.bot.edit_voice_channel_status(status=None, channel_id=before.channel.id))
+                            create_background_task(self.bot.loop, player.bot.edit_voice_channel_status(status=None, channel_id=before.channel.id))
             except Exception:
                 traceback.print_exc()
 

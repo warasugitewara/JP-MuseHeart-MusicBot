@@ -19,6 +19,7 @@ from packaging import version
 from tornado.escape import xhtml_escape
 
 from config_loader import load_config
+from utils.background_tasks import create_background_task
 
 if TYPE_CHECKING:
     from utils.client import BotPool
@@ -449,7 +450,7 @@ class WSClient:
                     continue
 
                 if player.guild.me.voice.channel.voice_states:
-                    bot.loop.create_task(player.process_rpc(player.last_channel))
+                    create_background_task(bot.loop, player.process_rpc(player.last_channel))
 
         print("🌐 - [RPCクライアント] - RPCデータが正常に同期されました。")
 
@@ -528,7 +529,7 @@ class WSClient:
                         vc = player.guild.me.voice.channel
                         vc_user_ids = [i for i in vc.voice_states if i in users]
                         if vc_user_ids:
-                            bot.loop.create_task(player.process_rpc(vc))
+                            create_background_task(bot.loop, player.process_rpc(vc))
                             for i in vc_user_ids:
                                 users.remove(i)
 

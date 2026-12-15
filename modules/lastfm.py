@@ -15,6 +15,7 @@ from utils.music.errors import GenericError
 from utils.music.lastfm_tools import LastFmException
 from utils.music.models import LavalinkPlayer, LavalinkTrack, exclude_tags
 from utils.others import CustomContext
+from utils.background_tasks import create_background_task
 
 if TYPE_CHECKING:
     from utils.client import BotCore
@@ -395,7 +396,7 @@ class LastFmCog(commands.Cog):
                 for p in b.music.players.values():
                     try:
                         if inter.guild_id == p.guild_id and inter.author.id in p.last_channel.voice_states:
-                            self.bot.loop.create_task(self.update_np(player=p))
+                            create_background_task(self.bot.loop, self.update_np(player=p))
                             return
                     except AttributeError:
                         continue

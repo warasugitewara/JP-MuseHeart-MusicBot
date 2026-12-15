@@ -43,6 +43,7 @@ from utils.music.models import music_mode, LavalinkPlayer, LavalinkPlaylist, Lav
 from utils.music.remote_lavalink_serverlist import get_lavalink_servers
 from utils.others import CustomContext, token_regex, sort_dict_recursively, terminate_process
 from utils.owner_panel import PanelView
+from utils.background_tasks import create_background_task
 from web_app import WSClient, start
 
 if os.name != "nt":
@@ -445,7 +446,7 @@ class BotPool:
                             break
 
         for bot in self.get_all_bots():
-            self.loop.create_task(self.connect_node(bot, data))
+            create_background_task(self.loop, self.connect_node(bot, data))
             await asyncio.sleep(1)
 
     def node_check(self, lavalink_servers: dict, start_local=True):
@@ -462,10 +463,10 @@ class BotPool:
                 'only_use_native_search_providers': self.config["ONLY_USE_NATIVE_SEARCH_PROVIDERS"],
                 'search_providers': self.config["SEARCH_PROVIDERS"].strip().split() or ["ytmsearch", "ytsearch"]
             }
-            self.loop.create_task(self.check_node(localnode))
+            create_background_task(self.loop, self.check_node(localnode))
 
         for data in lavalink_servers.values():
-            self.loop.create_task(self.check_node(data))
+            create_background_task(self.loop, self.check_node(data))
 
     def process_track_cls(self, data: list, playlists: dict = None):
 
@@ -947,7 +948,7 @@ class BotPool:
 
                 bot.bot_ready = True
 
-            bot.loop.create_task(initial_setup())
+            create_background_task(bot.loop, initial_setup())
 
             if guild_id:
                 bot.exclusive_guild_id = int(guild_id)
@@ -985,11 +986,11 @@ class BotPool:
 
         message = ""
 
-        self.loop.create_task(self.setup_pool_extras())
+        create_background_task(self.loop, self.setup_pool_extras())
 
         if os.environ.get("UPTIME_KUMA_PUSH_URL"):
             from utils.uptime_kuma import kuma_heartbeat
-            self.loop.create_task(kuma_heartbeat())
+            create_background_task(self.loop, kuma_heartbeat())
 
         if not self.bots:
 
@@ -1012,10 +1013,10 @@ class BotPool:
         else:
 
             if start_local:
-                self.loop.create_task(self.start_lavalink())
+                create_background_task(self.loop, self.start_lavalink())
 
             if self.spotify and not self.spotify.spotify_cache:
-                self.loop.create_task(self.spotify.get_access_token())
+                create_background_task(self.loop, self.spotify.get_access_token())
 
             self.node_check(LAVALINK_SERVERS, start_local=start_local)
 
@@ -1024,8 +1025,8 @@ class BotPool:
             self.cache_updater_task = self.loop.create_task(self.cache_updater())
 
             if not message:
-                self.loop.create_task(self.run_bots(self.get_all_bots()))
-                self.loop.create_task(self.connect_rpc_ws())
+                create_background_task(self.loop, self.run_bots(self.get_all_bots()))
+                create_background_task(self.loop, self.connect_rpc_ws())
 
             try:
                 start(self, message=message)
@@ -1039,7 +1040,7 @@ class BotPool:
 
             self.cache_updater_task = self.loop.create_task(self.cache_updater())
 
-            self.loop.create_task(self.connect_rpc_ws())
+            create_background_task(self.loop, self.connect_rpc_ws())
 
             try:
                 self.loop.run_until_complete(

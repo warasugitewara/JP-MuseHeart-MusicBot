@@ -29,6 +29,7 @@ from utils.music.filters import AudioFilter
 from utils.music.lastfm_tools import LastFmException
 from utils.music.skin_utils import skin_converter
 from utils.others import music_source_emoji, send_idle_embed, PlayerControls, string_to_file, redact_secrets
+from utils.background_tasks import create_background_task
 from wavelink import TrackStart, TrackEnd
 
 if TYPE_CHECKING:
@@ -767,7 +768,7 @@ class LavalinkPlayer(wavelink.Player):
                 else:
                     if self.text_channel:
                         try:
-                            self.bot.loop.create_task(self.text_channel.send(embed=disnake.Embed(
+                            create_background_task(self.bot.loop, self.text_channel.send(embed=disnake.Embed(
                                 description=msg,
                                 color=self.bot.get_color(self.guild.me)), delete_after=7))
                         except Exception:
@@ -2113,7 +2114,7 @@ class LavalinkPlayer(wavelink.Player):
                 self.current = track
                 self.current_encoded = None
                 self.start_auto_skip()
-                self.bot.loop.create_task(self.node.on_event(TrackStart({"track": track, "player": self,"node": self.node})))
+                create_background_task(self.bot.loop, self.node.on_event(TrackStart({"track": track, "player": self,"node": self.node})))
                 self.set_command_log(
                     emoji="🪫",
                     text="プレイヤーは**[省電力モード]**で動作しています（メンバーがチャンネル "
@@ -2376,7 +2377,7 @@ class LavalinkPlayer(wavelink.Player):
                 if self.text_channel:
                     embed = disnake.Embed(
                         description=msg, color=self.bot.get_color(self.guild.me))
-                    self.bot.loop.create_task(self.text_channel.send(
+                    create_background_task(self.bot.loop, self.text_channel.send(
                         embed=embed, delete_after=120, allowed_mentions=self.allowed_mentions))
         except Exception:
             print(traceback.format_exc())
@@ -3028,7 +3029,7 @@ class LavalinkPlayer(wavelink.Player):
 
         if self.guild.me:
 
-            self.bot.loop.create_task(self.update_stage_topic(reconnect=False, clear=True))
+            create_background_task(self.bot.loop, self.update_stage_topic(reconnect=False, clear=True))
 
             try:
                 vc = self.guild.voice_client.channel
@@ -3207,7 +3208,7 @@ class LavalinkPlayer(wavelink.Player):
             self.current = None
             self.current_encoded = None
             self.last_update = 0
-            self.bot.loop.create_task(self.node.on_event(TrackEnd({"track": self.current, "player": self, "node": self.node, "reason": "FINISHED"})))
+            create_background_task(self.bot.loop, self.node.on_event(TrackEnd({"track": self.current, "player": self, "node": self.node, "reason": "FINISHED"})))
             return
 
         except asyncio.CancelledError:
@@ -3658,7 +3659,7 @@ class LavalinkPlayer(wavelink.Player):
         self.locked = False
 
     async def destroy(self, *, force: bool = False, inter: disnake.MessageInteraction = None):
-        self.bot.loop.create_task(self.process_destroy(force=force, inter=inter))
+        create_background_task(self.bot.loop, self.process_destroy(force=force, inter=inter))
 
     async def process_destroy(self, force: bool = False, inter: disnake.MessageInteraction = None):
 
