@@ -415,7 +415,7 @@ def static_queue_embed(player: LavalinkPlayer, start_time: datetime.datetime, *,
                        autoplay_line_prefix: str = "-# ", image_url: str = "") -> Optional[disnake.Embed]:
     """固定プレイヤーのキュー (無ければおすすめ曲) を先頭8曲まで並べた Embed。どちらも空なら None。
 
-    start_time はキューの1曲目が始まる時刻で、各曲の再生予定時刻 (<t:...:R>) の起点になる。
+    start_time はキューの1曲目が始まる時刻 (再生中の曲が終わる時刻) で、各曲の再生予定時刻 (<t:...:R>) の起点になる。
     キューに配信が含まれると、それ以降は予定時刻の代わりに長さを表示する。
     """
 
@@ -441,12 +441,11 @@ def static_queue_embed(player: LavalinkPlayer, start_time: datetime.datetime, *,
         if t.is_stream:
             has_stream = True
 
-        elif n != 0:
-            queue_duration += t.duration
-
         if n > 7:
             if has_stream:
                 break
+            if not t.is_stream:
+                queue_duration += t.duration
             continue
 
         loops = f" - `リピート: {t.track_loops}`" if t.track_loops else ""
@@ -460,11 +459,14 @@ def static_queue_embed(player: LavalinkPlayer, start_time: datetime.datetime, *,
             queue_txt += f"{prefix}`┌ {n+1})` [`{fix_characters(t.title, limit=34)}`]({t.uri})\n" \
                          f"{prefix}`└ ⏲️` {duration}{loops} **|** {added_by(t)}\n"
 
+        if not t.is_stream:
+            queue_duration += t.duration
+
     embed_queue = disnake.Embed(title=title, color=player.bot.get_color(player.guild.me), description=f"\n{queue_txt}")
 
     if tracks is player.queue and not has_stream and not player.loop and not player.keep_connected \
             and not player.paused and not player.current.is_stream:
-        embed_queue.description += f"\n`[ ⌛ 再生終了` <t:{int((start_time + datetime.timedelta(milliseconds=queue_duration + player.current.duration)).timestamp())}:R> `⌛ ]`"
+        embed_queue.description += f"\n`[ ⌛ 再生終了` <t:{int((start_time + datetime.timedelta(milliseconds=queue_duration)).timestamp())}:R> `⌛ ]`"
 
     embed_queue.set_image(url=image_url)
 

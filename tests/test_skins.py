@@ -35,3 +35,27 @@ class SkinSnapshotTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaticQueueEmbedTest(unittest.TestCase):
+
+    def test_scheduled_times(self):
+        import datetime
+        import re
+
+        from utils.music.skin_utils import static_queue_embed
+
+        player = skin_harness.make_player(
+            queue=[skin_harness.make_track(1, duration=100_000), skin_harness.make_track(2, duration=200_000),
+                   skin_harness.make_track(3, duration=300_000)],
+        )
+        start = skin_harness.FIXED_NOW
+        embed = static_queue_embed(player, start)
+        stamps = [int(x) for x in re.findall(r"<t:(\d+):R>", embed.description)]
+        base = int(start.timestamp())
+        # 各曲はその前の曲が終わった時刻に始まり、最後に全曲の合計で再生が終わる。
+        self.assertEqual(stamps, [base, base + 100, base + 300, base + 600])
+
+    def test_empty(self):
+        from utils.music.skin_utils import static_queue_embed
+        self.assertIsNone(static_queue_embed(skin_harness.make_player(), skin_harness.FIXED_NOW))

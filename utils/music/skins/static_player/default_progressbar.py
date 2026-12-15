@@ -117,7 +117,7 @@ class DefaultProgressbarStaticSkin:
 
         if player.queue or player.queue_autoplay:
             embed_queue = static_queue_embed(
-                player, disnake.utils.utcnow() - datetime.timedelta(milliseconds=player.position + player.current.duration), line_prefix="", image_url=queue_img
+                player, disnake.utils.utcnow() + datetime.timedelta(milliseconds=player.current.duration - player.position), line_prefix="", image_url=queue_img
             )
 
         embed.description = txt
