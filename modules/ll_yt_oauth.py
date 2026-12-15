@@ -157,9 +157,9 @@ class YtOauthLL(commands.Cog):
 
         embed = disnake.Embed(
             color=color,
-            description=f"## Googleアカウントのrefresh-tokenを取得\n\n"
-                        f"⚠️ **注意！** Googleによるアカウント停止のリスクが高いため、個人用アカウントではなく、"
-                        f"使い捨てアカウントを使用（または作成）してください（電話番号やリカバリーメールが登録されているアカウントの使用は避けてください。新規作成する場合も電話番号やリカバリーメールの登録は避けてください）。"
+            description="## Googleアカウントのrefresh-tokenを取得\n\n"
+                        "⚠️ **注意！** Googleによるアカウント停止のリスクが高いため、個人用アカウントではなく、"
+                        "使い捨てアカウントを使用（または作成）してください（電話番号やリカバリーメールが登録されているアカウントの使用は避けてください。新規作成する場合も電話番号やリカバリーメールの登録は避けてください）。"
         )
 
         msg = await ctx.send(embed=embed, view=view)

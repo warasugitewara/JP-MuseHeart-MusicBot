@@ -589,7 +589,7 @@ class Misc(commands.Cog):
         if len(allbots) < 2:
 
             embed.description += "### 統計 (現在のボット):\n" \
-                                 f"> 🏙️ **⠂サーバー数:** `{(svcount:=len(bot.guilds)):,}`\n" \
+                                 f"> 🏙️ **⠂サーバー数:** `{len(bot.guilds):,}`\n" \
                                  f"> 👥 **⠂ユーザー数:** `{user_count:,}`\n"
 
             if bot_count:
@@ -625,7 +625,7 @@ class Misc(commands.Cog):
             embed.description += f"> 💤 **⠂非アクティブなプレーヤー:** `{inactive_players_other_bots:,}`\n"
 
         if listeners:
-            embed.description += f"> 🎧 **⠂現在のリスナー:** `{(lcount:=len(listeners)):,}`\n"
+            embed.description += f"> 🎧 **⠂現在のリスナー:** `{len(listeners):,}`\n"
 
         if bot.pool.commit:
             embed.description += f"> 📥 **⠂現在のコミット:** [`{bot.pool.commit[:7]}`]({bot.pool.remote_git_url}/commit/{bot.pool.commit})\n"

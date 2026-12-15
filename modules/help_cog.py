@@ -295,7 +295,7 @@ class HelpCog(commands.Cog, name="ヘルプ"):
             description=txt.replace(ctx.me.mention, f"@{ctx.me.display_name}").replace(f"<@!{ctx.bot.user.id}>",
                                                                                        f"@{ctx.me.display_name}"),
             color=self.bot.get_color(ctx.guild.me))
-        embed.set_author(name=f"ヘルプメニュー - コマンド一覧 (prefix)",
+        embed.set_author(name="ヘルプメニュー - コマンド一覧 (prefix)",
                          icon_url=self.bot.user.display_avatar.replace(static_format="png").url)
 
         try:

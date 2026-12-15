@@ -1361,16 +1361,6 @@ class MusicSettings(commands.Cog):
                                                                 "（システムはテスト中）")
     async def listenalong(self, ctx: CustomContext):
 
-        try:
-            bot = ctx.music_bot
-            guild = ctx.music_guild
-        except AttributeError:
-            bot = ctx.bot
-            guild = bot.get_guild(ctx.guild_id)
-
-        #if not guild.me.guild_permissions.create_instant_invite:
-        #    raise GenericError(f"**{bot.user.mention} não possui permissão de criar convites instantâneos...**")
-
         if not ctx.author.voice:
             raise NoVoice()
 
@@ -1510,8 +1500,8 @@ class MusicSettings(commands.Cog):
 
         await self.bot.update_global_data(id_=inter.author.id, data=data, db_name=DBModel.users)
 
-        await inter.edit_original_message(f"トークンが正常にインポート/編集されました！\n"
-                                          f"注意: RPCアプリでトークンを追加/更新してください。")
+        await inter.edit_original_message("トークンが正常にインポート/編集されました！\n"
+                                          "注意: RPCアプリでトークンを追加/更新してください。")
 
     @commands.cooldown(1, 5, commands.BucketType.user)
     @commands.command(
@@ -1604,7 +1594,7 @@ class MusicSettings(commands.Cog):
 
             if failed_nodes:
                 em.add_field(name="**失敗したサーバー** `❌`",
-                             value=f"```ansi\n[31;1m" + "\n".join(failed_nodes) + "[0m\n```", inline=False)
+                             value="```ansi\n[31;1m" + "\n".join(failed_nodes) + "[0m\n```", inline=False)
 
             embeds.append(em)
 

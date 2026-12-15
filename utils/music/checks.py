@@ -326,8 +326,8 @@ async def check_pool_bots(inter, only_voiced: bool = False, check_player: bool =
         msg = "**サーバーに互換性のある音楽ボットがありません...**"
 
         if extra_bots_counter:
-            msg += f"\n\n下のボタンをクリックして、少なくとも1つの互換性のあるボットを追加する必要があります："
-            components = [disnake.ui.Button(custom_id="bot_invite", label=f"ボットを追加する")]
+            msg += "\n\n下のボタンをクリックして、少なくとも1つの互換性のあるボットを追加する必要があります："
+            components = [disnake.ui.Button(custom_id="bot_invite", label="ボットを追加する")]
 
     else:
 
@@ -624,11 +624,11 @@ def get_available_bots_info(pool: BotPool, guild_id: int, member: disnake.Member
     components = []
 
     if available_bots:
-        txts.append(f"サーバーで利用可能な他の音楽ボットを使用して、別のボイスチャンネルで使用できます： " + " ".join(available_bots))
+        txts.append("サーバーで利用可能な他の音楽ボットを使用して、別のボイスチャンネルで使用できます： " + " ".join(available_bots))
     else:
         t = ""
         if voice_channels:
-            t += f"サーバーでアクティブなセッションがあるチャンネルのいずれかに参加できます： " + " ".join(voice_channels)
+            t += "サーバーでアクティブなセッションがあるチャンネルのいずれかに参加できます： " + " ".join(voice_channels)
         if extra_bot_counter:
             t += "\n\n" + ("または、" if t else "")
             if not member.guild_permissions.manage_guild:

@@ -92,7 +92,7 @@ class ClassicSkin:
                 )
 
                 if qsize > 3:
-                    queue_txt += f"\n`╚══════ 他に{(t:=qsize - 3)}曲 ══════╝`"
+                    queue_txt += f"\n`╚══════ 他に{qsize - 3}曲 ══════╝`"
 
         elif len(player.queue_autoplay):
             queue_txt += "```ansi\n[0;33m次の曲:[0m```" + "\n".join(

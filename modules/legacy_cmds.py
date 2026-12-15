@@ -680,7 +680,7 @@ class Owner(commands.Cog):
         await self.bot.update_global_data(ctx.author.id, user_data, db_name=DBModel.users)
 
         embed = disnake.Embed(
-            description=f"**ユーザープレフィックスが正常に削除されました。**",
+            description="**ユーザープレフィックスが正常に削除されました。**",
             color=self.bot.get_color(ctx.guild.me)
         )
 

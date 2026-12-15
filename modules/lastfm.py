@@ -215,7 +215,7 @@ class LastFmCog(commands.Cog):
                 txt += f"> `📄` **⠂公開プレイリスト:** [`{int(playlists):,}`](<https://www.last.fm/user/{lastfm_user['name']}/playlists>)\n"
 
             try:
-                slashcmd = f"</play:" + str(self.bot.get_global_command_named("play",
+                slashcmd = "</play:" + str(self.bot.get_global_command_named("play",
                                                                               cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
             except AttributeError:
                 slashcmd = "/play"

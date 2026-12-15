@@ -1,17 +1,14 @@
 # -*- coding: utf-8 -*-
 import asyncio
-import contextlib
 import datetime
 import itertools
 import os.path
 import pickle
 import pprint
 import re
-import sys
 import traceback
 import zlib
 from base64 import b64decode
-from contextlib import suppress
 from copy import deepcopy
 from io import BytesIO
 from random import shuffle
@@ -894,13 +891,13 @@ class Music(commands.Cog):
         user_data = await self.bot.get_global_data(inter.author.id, db_name=DBModel.users)
 
         try:
-            fav_slashcmd = f"</fav_manager:" + str(self.bot.get_global_command_named("fav_manager",
+            fav_slashcmd = "</fav_manager:" + str(self.bot.get_global_command_named("fav_manager",
                                                                                      cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
         except AttributeError:
             fav_slashcmd = "/fav_manager"
 
         try:
-            savequeue_slashcmd = f"</save_queue:" + str(self.bot.get_global_command_named("save_queue",
+            savequeue_slashcmd = "</save_queue:" + str(self.bot.get_global_command_named("save_queue",
                                                                                           cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
         except AttributeError:
             savequeue_slashcmd = "/save_queue"
@@ -913,21 +910,21 @@ class Music(commands.Cog):
 
             if user_data["fav_links"]:
                 opts.append(disnake.SelectOption(label="お気に入りを使用", value=">> [⭐ お気に入り ⭐] <<", emoji="⭐"))
-                txt += f"`お気に入りに追加した曲やプレイリストを再生します。`\n"
+                txt += "`お気に入りに追加した曲やプレイリストを再生します。`\n"
 
             else:
-                txt += f"`お気に入りがありません...`\n"
+                txt += "`お気に入りがありません...`\n"
 
             txt += f"-# お気に入りはコマンド {fav_slashcmd} で管理できます。\n" \
                    f"### `[💠] 連携 [💠]`\n"
 
             if user_data["integration_links"]:
                 opts.append(disnake.SelectOption(label="連携を使用", value=">> [💠 連携 💠] <<", emoji="💠"))
-                txt += f"`連携リストからYouTubeチャンネル（または音楽プラットフォームのユーザープロフィール）の公開プレイリストを再生します。`\n"
+                txt += "`連携リストからYouTubeチャンネル（または音楽プラットフォームのユーザープロフィール）の公開プレイリストを再生します。`\n"
 
             else:
-                txt += f"`連携が追加されていません...` " \
-                       f"`連携を使用してYouTubeチャンネルのリンク等を追加すると公開プレイリストに簡単にアクセスできます。`\n"
+                txt += "`連携が追加されていません...` " \
+                       "`連携を使用してYouTubeチャンネルのリンク等を追加すると公開プレイリストに簡単にアクセスできます。`\n"
 
             txt += f"-# 連携を管理するには、コマンド {fav_slashcmd} を使用して「連携」オプションを選択してください。\n" \
                     f"### `[💾] 保存済みキュー [💾]`\n"
@@ -1617,7 +1614,7 @@ class Music(commands.Cog):
 
             if not queue_loaded and len(tracks) > 1 and manual_selection:
 
-                embed.description = f"**以下から希望の曲を選択してください:**"
+                embed.description = "**以下から希望の曲を選択してください:**"
 
                 try:
                     func = inter.edit_original_message
@@ -1841,7 +1838,7 @@ class Music(commands.Cog):
 
                 embed.set_author(name="⠂" + title, icon_url=icon_url)
                 embed.set_thumbnail(url=tracks[0].thumb)
-                embed.description = desc or f"`{(tcount:=len(tracks))} 曲`**┃**`{time_format(total_duration)}`**┃**{inter.author.mention}"
+                embed.description = desc or f"`{len(tracks)} 曲`**┃**`{time_format(total_duration)}`**┃**{inter.author.mention}"
                 emoji = "🎶"
 
         else:
@@ -1971,7 +1968,7 @@ class Music(commands.Cog):
                 embed.set_thumbnail(f"attachment://{image_file.filename}")
             else:
                 embed.set_thumbnail(url=tracks.thumb)
-            embed.description = f"`{(tcount:=len(tracks.tracks))} 曲`**┃**`{time_format(total_duration)}`**┃**{inter.author.mention}"
+            embed.description = f"`{len(tracks.tracks)} 曲`**┃**`{time_format(total_duration)}`**┃**{inter.author.mention}"
             emoji = "🎶"
 
             if reg_query is not None and tracks.uri:
@@ -2103,7 +2100,7 @@ class Music(commands.Cog):
     @check_queue_loading()
     @check_voice()
     @pool_command(name="skip", aliases=["next", "n", "s", "pular", "skipto"], cooldown=skip_back_cd,
-                  max_concurrency=skip_back_mc, description=f"現在再生中の曲をスキップします。",
+                  max_concurrency=skip_back_mc, description="現在再生中の曲をスキップします。",
                   extras={"flags": case_sensitive_args}, only_voiced=True,
                   usage="{prefix}{cmd} <検索語>\n例: {prefix}{cmd} sekai")
     async def skip_legacy(self, ctx: CustomContext, *, flags: str = ""):
@@ -2687,7 +2684,7 @@ class Music(commands.Cog):
     @has_source()
     @check_voice()
     @pool_command(
-        description=f"リピートモードを選択: 現在の曲 / キュー / 無効 / 回数（数字を使用）。",
+        description="リピートモードを選択: 現在の曲 / キュー / 無効 / 回数（数字を使用）。",
         only_voiced=True, cooldown=loop_cd, max_concurrency=loop_mc,
         usage="{prefix}{cmd} <回数|モード>\n例1: {prefix}{cmd} 1\n例2: {prefix}{cmd} queue")
     async def loop(self, ctx: CustomContext, mode: str = None):
@@ -3170,7 +3167,7 @@ class Music(commands.Cog):
             if isinstance(inter, CustomContext) and not (await self.bot.is_owner(inter.author)):
 
                 try:
-                    slashcmd = f"</now_playing:" + str(self.bot.get_global_command_named("now_playing",
+                    slashcmd = "</now_playing:" + str(self.bot.get_global_command_named("now_playing",
                                                                                                       cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
                 except AttributeError:
                     slashcmd = "/now_playing"
@@ -3280,7 +3277,7 @@ class Music(commands.Cog):
                     f"> `{n + 1})` [`{fix_characters(t.title, limit=28)}`](<{t.uri}>)\n" \
                     f"> `⏲️ {time_format(t.duration) if not t.is_stream else '🔴 ライブ'}`" + (
                         f" - `リピート: {t.track_loops}`" if t.track_loops else "") + \
-                    f" **|** " + (f"`✋` <@{t.requester}>" if not t.autoplay else f"`👍⠂おすすめ`") for n, t in
+                    " **|** " + (f"`✋` <@{t.requester}>" if not t.autoplay else "`👍⠂おすすめ`") for n, t in
                     enumerate(itertools.islice(player.queue + player.queue_autoplay, 3))
                 )
 
@@ -3664,10 +3661,10 @@ class Music(commands.Cog):
             tracks.append(t.info)
 
         if len(tracks) < 3:
-            raise GenericError(f"**保存するには最低3曲が必要です（現在の曲および/またはキュー内）**")
+            raise GenericError("**保存するには最低3曲が必要です（現在の曲および/またはキュー内）**")
 
-        if not os.path.isdir(f"./local_database/saved_queues_v1/users"):
-            os.makedirs(f"./local_database/saved_queues_v1/users")
+        if not os.path.isdir("./local_database/saved_queues_v1/users"):
+            os.makedirs("./local_database/saved_queues_v1/users")
 
         async with aiofiles.open(f"./local_database/saved_queues_v1/users/{inter.author.id}.pkl", "wb") as f:
             await f.write(
@@ -3685,7 +3682,7 @@ class Music(commands.Cog):
         global_data = await self.bot.get_global_data(guild.id, db_name=DBModel.guilds)
 
         try:
-            slashcmd = f"</play:" + str(self.bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
+            slashcmd = "</play:" + str(self.bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
         except AttributeError:
             slashcmd = "/play"
 
@@ -4124,7 +4121,7 @@ class Music(commands.Cog):
 
             try:
                 final_filters.remove("duplicates")
-                txt.append(f"**重複した曲**")
+                txt.append("**重複した曲**")
             except Exception:
                 pass
 
@@ -4139,7 +4136,7 @@ class Music(commands.Cog):
             if (trackcount:=(len(tracklist) - 7)) > 0:
                 msg_txt += f"\n`その他 {trackcount} 曲。`"
 
-            msg_txt += f"\n### ✅ ⠂使用したフィルター:\n" + '\n'.join(txt)
+            msg_txt += "\n### ✅ ⠂使用したフィルター:\n" + '\n'.join(txt)
 
             txt = [f"clearコマンドでキューから {deleted_tracks} 曲を削除しました。", msg_txt]
 
@@ -4463,7 +4460,7 @@ class Music(commands.Cog):
 
         try:
             final_filters.remove("duplicates")
-            txt.append(f"**重複した曲**")
+            txt.append("**重複した曲**")
         except Exception:
             pass
 
@@ -4498,7 +4495,7 @@ class Music(commands.Cog):
             if (track_extra:=(moved_tracks - 7)) > 0:
                 msg_txt += f"\n`その他 {track_extra} 曲。`"
 
-            msg_txt += f"\n### ✅ ⠂使用したフィルター:\n" + '\n'.join(txt)
+            msg_txt += "\n### ✅ ⠂使用したフィルター:\n" + '\n'.join(txt)
 
             txt = [f"{moved_tracks} 曲をキューの位置 **[{position}]** に移動しました。", msg_txt]
 
@@ -5368,7 +5365,7 @@ class Music(commands.Cog):
 
                     if (retry_after := self.bot.pool.enqueue_playlist_embed_cooldown.get_bucket(interaction).update_rate_limit()):
                         raise GenericError(
-                            f"**現在のプレイヤーにプレイリストを追加するには {(rta:=int(retry_after))} 秒待つ必要があります。**")
+                            f"**現在のプレイヤーにプレイリストを追加するには {int(retry_after)} 秒待つ必要があります。**")
 
                     if not player:
                         player = await self.create_player(inter=interaction, bot=bot, guild=channel.guild,
@@ -5456,7 +5453,7 @@ class Music(commands.Cog):
 
                             if (retry_after := self.bot.pool.enqueue_track_embed_cooldown.get_bucket(interaction).update_rate_limit()):
                                 raise GenericError(
-                                    f"**新しい曲をキューに追加するには {(rta:=int(retry_after))} 秒待つ必要があります。**")
+                                    f"**新しい曲をキューに追加するには {int(retry_after)} 秒待つ必要があります。**")
 
                             if control == PlayerControls.embed_enqueue_track:
                                 await self.check_player_queue(interaction.author, bot, interaction.guild_id)
@@ -5526,7 +5523,7 @@ class Music(commands.Cog):
 
             if (retry_after := self.bot.pool.add_fav_embed_cooldown.get_bucket(interaction).update_rate_limit()):
                 await interaction.send(
-                    f"**新しいお気に入りを追加するには {(rta:=int(retry_after))} 秒待つ必要があります。**",
+                    f"**新しいお気に入りを追加するには {int(retry_after)} 秒待つ必要があります。**",
                     ephemeral=True)
                 return
 
@@ -5558,7 +5555,7 @@ class Music(commands.Cog):
             global_data = await self.bot.get_global_data(interaction.guild_id, db_name=DBModel.guilds)
 
             try:
-                cmd = f"</play:" + str(self.bot.get_global_command_named("play",
+                cmd = "</play:" + str(self.bot.get_global_command_named("play",
                                                                                              cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
             except AttributeError:
                 cmd = "/play"
@@ -5650,7 +5647,7 @@ class Music(commands.Cog):
 
                 if not user_data["lastfm"]["sessionkey"]:
                     try:
-                        cmd = f"</lastfm:" + str(self.bot.get_global_command_named("lastfm",
+                        cmd = "</lastfm:" + str(self.bot.get_global_command_named("lastfm",
                                                                                  cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
                     except AttributeError:
                         cmd = "/lastfm"
@@ -5839,7 +5836,7 @@ class Music(commands.Cog):
                 global_data = await self.bot.get_global_data(interaction.author.id, db_name=DBModel.guilds)
 
                 try:
-                    slashcmd = f"</play:" + str(self.bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
+                    slashcmd = "</play:" + str(self.bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
                 except AttributeError:
                     slashcmd = "/play"
 
@@ -7293,7 +7290,7 @@ class Music(commands.Cog):
                 if not info:
                     txt = f"**検索 {artist} - {track} のミックス結果が見つかりませんでした**"
                     if exceptions:
-                        txt += f"\n\nエラー: ```py\n" + "\n".join(repr(e) for e in exceptions) + "```"
+                        txt += "\n\nエラー: ```py\n" + "\n".join(repr(e) for e in exceptions) + "```"
                     raise GenericError(txt)
 
                 track_url = f"https://www.last.fm/music/{quote(artist)}"

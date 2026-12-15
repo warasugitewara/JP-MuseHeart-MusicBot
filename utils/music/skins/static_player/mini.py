@@ -154,14 +154,14 @@ class MiniStaticSkin:
 
                     queue_txt += f"`┌ {n + 1})` [`{fix_characters(t.title, limit=34)}`]({t.uri})\n" \
                                  f"`└ ⏲️ {duration}`" + (f" - `リピート: {t.track_loops}`" if t.track_loops else "") + \
-                                 f" **|** `👍⠂おすすめ`\n"
+                                 " **|** `👍⠂おすすめ`\n"
 
                 else:
                     duration = f"<t:{int((current_time + datetime.timedelta(milliseconds=queue_duration)).timestamp())}:R>"
 
                     queue_txt += f"-# `┌ {n + 1})` [`{fix_characters(t.title, limit=34)}`]({t.uri})\n" \
                                  f"-# `└ ⏲️` {duration}" + (f" - `リピート: {t.track_loops}`" if t.track_loops else "") + \
-                                 f" **|** `👍⠂おすすめ`\n"
+                                 " **|** `👍⠂おすすめ`\n"
 
             embed_queue = disnake.Embed(title="次のおすすめ曲:",
                                         color=player.bot.get_color(player.guild.me),

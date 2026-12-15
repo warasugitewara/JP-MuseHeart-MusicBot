@@ -467,7 +467,7 @@ async def send_idle_embed(
         guild_data = await bot.get_data(guild_id, db_name=DBModel.guilds)
 
     try:
-        cmd = f"</play:" + str(bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
+        cmd = "</play:" + str(bot.get_global_command_named("play", cmd_type=disnake.ApplicationCommandType.chat_input).id) + ">"
     except AttributeError:
         cmd = "/play"
 
@@ -751,7 +751,7 @@ async def select_bot_pool(inter: Union[CustomContext, disnake.MessageInteraction
 
         if (bcount:=len([b for b in inter.bot.pool.get_guild_bots(inter.guild_id) if b.appinfo and b.appinfo.bot_public])):
             raise GenericError(
-                f"**下のボタンをクリックして、互換性のあるボットを少なくとも1つサーバーに追加する必要があります：**",
+                "**下のボタンをクリックして、互換性のあるボットを少なくとも1つサーバーに追加する必要があります：**",
                 components=[disnake.ui.Button(custom_id="bot_invite", label=f"ボットを追加{'する'[:bcount^1]}")]
             )
         else:

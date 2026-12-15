@@ -996,11 +996,11 @@ class BotPool:
             message = "ボットのトークンが正しく設定されていません！"
 
             if os.environ.get("REPL_SLUG"):
-                message += f"トークンがReplitのsecretsに追加されているか確認してください"
+                message += "トークンがReplitのsecretsに追加されているか確認してください"
 
                 print(message + ": 設定ガイド: https://gist.github.com/zRitsu/70737984cbe163f890dae05a80a3ddbe#2---com-o-projeto-j%C3%A1-criado-prossiga-as-etapas-abaixo")
 
-                message += f'. <a href="https://gist.github.com/zRitsu/70737984cbe163f890dae05a80a3ddbe#2---com-o-projeto-j%C3%A1-criado-prossiga-as-etapas-abaixo" target="_blank">ここをクリック</a>して設定ガイドをご覧ください。'
+                message += '. <a href="https://gist.github.com/zRitsu/70737984cbe163f890dae05a80a3ddbe#2---com-o-projeto-j%C3%A1-criado-prossiga-as-etapas-abaixo" target="_blank">ここをクリック</a>して設定ガイドをご覧ください。'
 
             else:
                 message += " トークンがENV/ENVIRONMENTまたは.envファイルに設定されているか確認してください"

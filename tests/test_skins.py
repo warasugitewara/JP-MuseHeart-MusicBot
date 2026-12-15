@@ -40,7 +40,6 @@ if __name__ == "__main__":
 class StaticQueueEmbedTest(unittest.TestCase):
 
     def test_scheduled_times(self):
-        import datetime
         import re
 
         from utils.music.skin_utils import static_queue_embed

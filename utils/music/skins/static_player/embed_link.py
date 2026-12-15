@@ -32,7 +32,7 @@ class EmbedLinkStaticSkin:
             txt += f"\n> -# `💡 ヒント: {player.current_hint}`\n"
 
         if player.current.is_stream:
-            duration_txt = f"\n> -# 🔴 **⠂再生時間:** `ライブ配信`"
+            duration_txt = "\n> -# 🔴 **⠂再生時間:** `ライブ配信`"
         else:
             duration_txt = f"\n> -# ⏰ **⠂再生時間:** `{time_format(player.current.duration)}`"
 

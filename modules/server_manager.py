@@ -99,7 +99,7 @@ class ServerManagerView(disnake.ui.View):
             embed.set_thumbnail(url=self.current_guild.icon.with_static_format("png").url)
 
         if interaction.guild.id == self.current_guild.id and interaction.bot.user.id == self.bot.user.id:
-            embed.description += f"\n```ansi\n[32;1m現在のサーバーにいます！```"
+            embed.description += "\n```ansi\n[32;1m現在のサーバーにいます！```"
 
         embed.set_footer(text=f"{self.bot.user} [ID: {self.bot.user.id}]", icon_url=self.bot.user.display_avatar.url)
 

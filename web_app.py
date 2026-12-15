@@ -161,7 +161,7 @@ class IndexHandler(tornado.web.RequestHandler):
               f": {ws_url}"
 
         if self.config["ENABLE_RPC_AUTH"]:
-            msg += f"\nアプリに設定するトークンを取得することを忘れないでください。/rich_presence コマンドを使用してトークンを取得できます。\n<br><br>"
+            msg += "\nアプリに設定するトークンを取得することを忘れないでください。/rich_presence コマンドを使用してトークンを取得できます。\n<br><br>"
 
         msg += f"\nデフォルトプレフィックス: {xhtml_escape(str(self.pool.config['DEFAULT_PREFIX']))}<br><br>"
 
@@ -300,7 +300,7 @@ class WebSocketHandler(tornado.websocket.WebSocketHandler):
 
         if len(token) not in (0, 50):
             self.write_message(
-                json.dumps({"op": "disconnect", "reason": f"トークンは50文字である必要があります..."}))
+                json.dumps({"op": "disconnect", "reason": "トークンは50文字である必要があります..."}))
             self.close(code=4200)
             return
 
@@ -451,7 +451,7 @@ class WSClient:
                 if player.guild.me.voice.channel.voice_states:
                     bot.loop.create_task(player.process_rpc(player.last_channel))
 
-        print(f"🌐 - [RPCクライアント] - RPCデータが正常に同期されました。")
+        print("🌐 - [RPCクライアント] - RPCデータが正常に同期されました。")
 
     async def send(self, data: dict):
 
@@ -485,9 +485,9 @@ class WSClient:
 
             except Exception as e:
                 if isinstance(e, aiohttp.WSServerHandshakeError):
-                    print(f"🌐 - RPCサーバーへの接続に失敗しました。{(b:=int(self.backoff))}秒後に再試行します。")
+                    print(f"🌐 - RPCサーバーへの接続に失敗しました。{int(self.backoff)}秒後に再試行します。")
                 else:
-                    print(f"🌐 - RPCサーバーとの接続が切断されました - {(b:=int(self.backoff))}秒後に再接続します。")
+                    print(f"🌐 - RPCサーバーとの接続が切断されました - {int(self.backoff)}秒後に再接続します。")
 
                 await asyncio.sleep(self.backoff)
                 self.backoff *= 2.5
