@@ -1297,7 +1297,7 @@ class LavalinkPlayer(wavelink.Player):
                     continue
 
                 try:
-                    self.bot.user.id
+                    b.user.id
                 except AttributeError:
                     self.retry_setup_hints = True
                     continue
