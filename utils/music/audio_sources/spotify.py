@@ -361,7 +361,7 @@ class SpotifyClient(SharedSessionMixin):
 
             try:
                 thumb = result["tracks"][0]["album"]["images"][0]["url"]
-            except:
+            except Exception:
                 thumb = ""
 
             if result["tracks"] is None:

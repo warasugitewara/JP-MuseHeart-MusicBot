@@ -61,7 +61,7 @@ class EmbedLinkSkin:
         else:
             try:
                 txt += f" [`[おすすめ曲]`](<{player.current.info['extra']['related']['uri']}>)"
-            except:
+            except Exception:
                 txt += " `[おすすめ曲]`"
 
         if player.command_log:

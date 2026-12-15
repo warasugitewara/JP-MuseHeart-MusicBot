@@ -233,7 +233,7 @@ class ErrorHandler(commands.Cog):
                 if ctx.cog:
                     try:
                         ctx.args.remove(ctx.cog)
-                    except:
+                    except Exception:
                         pass
                 try:
                     await ctx.command(*ctx.args, **ctx.kwargs)
@@ -295,7 +295,7 @@ class ErrorHandler(commands.Cog):
             else:
                 try:
                     func = ctx.store_message.edit
-                except:
+                except Exception:
                     func = ctx.send
 
             await func(components=components, **kwargs)

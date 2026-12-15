@@ -53,7 +53,7 @@ class EmbedLinkStaticSkin:
         else:
             try:
                 mode = f" [`おすすめの曲`](<{player.current.info['extra']['related']['uri']}>)"
-            except:
+            except Exception:
                 mode = "`おすすめの曲`"
             txt += f"\n> -# 👍 **⠂追加方法:** {mode}\n"
 

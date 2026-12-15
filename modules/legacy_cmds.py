@@ -155,7 +155,7 @@ class Owner(commands.Cog):
 
         try:
             self.bot.pool.lavalink_instance.kill()
-        except:
+        except Exception:
             pass
 
         async with ctx.typing():
@@ -227,7 +227,7 @@ class Owner(commands.Cog):
                 continue
             try:
                 del sys.modules[m]
-            except:
+            except Exception:
                 continue
 
         self.bot.pool.load_skins()
@@ -329,7 +329,7 @@ class Owner(commands.Cog):
         try:
             with open(file) as f:
                 requirements_old = f.read()
-        except:
+        except Exception:
             pass
 
         args, unknown = self.bot.get_command("update").extras['flags'].parse_known_args(opts.split())
@@ -728,7 +728,7 @@ class Owner(commands.Cog):
 
         try:
             env_file = dotenv.dotenv_values("./.env")
-        except:
+        except Exception:
             env_file = {}
 
         try:
@@ -802,7 +802,7 @@ class Owner(commands.Cog):
         if (filesize:=(os.path.getsize("source.zip")) / 1024) > 25600:
             try:
                 os.remove("./source.zip")
-            except:
+            except Exception:
                 pass
             raise GenericError(f"**ファイルサイズが25MBの制限を超えました（現在のサイズ: {humanize.naturalsize(filesize)}）**")
 
@@ -840,7 +840,7 @@ class Owner(commands.Cog):
 
         try:
             os.remove("./source.zip")
-        except:
+        except Exception:
             pass
 
         with ZipFile("./source.zip", 'a') as zipf:

@@ -46,7 +46,7 @@ class MiniPlayer:
         else:
             try:
                 embed.description += f"-# **追加元:** [`[おすすめ]`]({player.current.info['extra']['related']['uri']})\n"
-            except:
+            except Exception:
                 embed.description += "-# **追加元:** `[おすすめ]`\n"
 
         embed.set_author(

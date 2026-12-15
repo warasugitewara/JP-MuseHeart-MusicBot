@@ -399,7 +399,7 @@ def can_send_message_check():
 
         try:
             bot = inter.music_bot
-        except:
+        except Exception:
             bot = inter.bot
 
         # TODO: フォーラムチャンネル用の一時的な修正（アーカイブされたスレッド）

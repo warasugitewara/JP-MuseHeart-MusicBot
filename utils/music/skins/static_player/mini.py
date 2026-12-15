@@ -66,7 +66,7 @@ class MiniStaticSkin:
         else:
             try:
                 embed.description += f" [`[おすすめ]`]({player.current.info['extra']['related']['uri']})"
-            except:
+            except Exception:
                 embed.description += "` [おすすめ]`"
 
         duration = "🔴 ライブ配信" if player.current.is_stream else \

@@ -354,7 +354,7 @@ class HelpCog(commands.Cog, name="ヘルプ"):
             cmds = [c for c in sorted(ctx.bot.commands, key=lambda cm: cm.name) if await check_perms(ctx, c) and (hasattr(c.cog, 'name') and not c.category and c.cog.name == name) or (hasattr(c, 'category') and c.category == name)]
             try:
                 index = cmds.index(cmd)
-            except:
+            except Exception:
                 cmds = [cmd]
                 index = 0
         else:
@@ -365,7 +365,7 @@ class HelpCog(commands.Cog, name="ヘルプ"):
             cmds = [c for c in sorted(cog.get_commands(), key=lambda cm: cm.name) if await check_perms(ctx, c) or not c.hidden]
             try:
                 index = cmds.index(cmd)
-            except:
+            except Exception:
                 cmds = [cmd]
                 index = 0
 

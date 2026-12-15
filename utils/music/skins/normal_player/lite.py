@@ -42,7 +42,7 @@ class LiteSkin:
         else:
             try:
                 embed.description = f"[`[おすすめ]`]({player.current.info['extra']['related']['uri']})"
-            except:
+            except Exception:
                 embed.description = "`[おすすめ]`"
 
         if player.current.playlist_name:

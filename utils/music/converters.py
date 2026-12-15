@@ -130,7 +130,7 @@ def string_to_seconds(time):
 
         return datetime.timedelta(**time_dict).total_seconds()
 
-    except:
+    except Exception:
         return
 
 

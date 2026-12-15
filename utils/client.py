@@ -258,7 +258,7 @@ class BotPool:
         if self.lavalink_instance:
             try:
                 self.lavalink_instance.kill()
-            except:
+            except Exception:
                 traceback.print_exc()
 
         if not self.loop:
@@ -351,7 +351,7 @@ class BotPool:
             self.failed_bots[bot.identifier] = e
             try:
                 self.bots.remove(bot)
-            except:
+            except Exception:
                 pass
 
     async def run_bots(self, bots: List[BotCore]):
@@ -525,7 +525,7 @@ class BotPool:
                 self.emoji_data = json.load(f)
         except FileNotFoundError:
             pass
-        except:
+        except Exception:
             traceback.print_exc()
 
         if not config["DEFAULT_PREFIX"]:
@@ -714,7 +714,7 @@ class BotPool:
         try:
             self.commit = check_output(['git', 'rev-parse', 'HEAD']).decode('ascii').strip()
             print(f"📥 - コミットバージョン: {self.commit}")
-        except:
+        except Exception:
             self.commit = None
 
         # 以前は `git remote -v` の1行目を [7:] で切り出していたため、リモート名が
@@ -776,7 +776,7 @@ class BotPool:
 
             try:
                 token = token.split().pop()
-            except:
+            except Exception:
                 pass
 
             if not token:
@@ -785,7 +785,7 @@ class BotPool:
 
             try:
                 test_guilds = list([int(i) for i in self.config[f"TEST_GUILDS_{bot_name}"].split("||")])
-            except:
+            except Exception:
                 test_guilds = None
 
             bot = BotCore(
@@ -861,7 +861,7 @@ class BotPool:
                             f"cmd log: [user: {inter.author} - {inter.author.id}] - [guild: {inter.guild.name} - {inter.guild.id}]"
                             f" - [cmd: {inter.data.name}] {datetime.datetime.utcnow().strftime('%d/%m/%Y - %H:%M:%S')} (UTC) - {inter.filled_options}\n" + (
                                         "-" * 15))
-                    except:
+                    except Exception:
                         traceback.print_exc()
 
                 if not inter.guild_id:
@@ -1312,7 +1312,7 @@ class BotCore(commands.AutoShardedBot):
 
         try:
             ctx.player = self.music.players[message.guild.id]
-        except:
+        except Exception:
             pass
 
         if self.config["ENABLE_SONGREQUEST_MENTION"] and not ctx.valid and message.content.startswith(self.user.mention) and message.author.voice:

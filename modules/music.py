@@ -337,7 +337,7 @@ class Music(commands.Cog):
             except AttributeError:
                 try:
                     bot = ctx.bot
-                except:
+                except Exception:
                     bot = self.bot
 
         if not me:
@@ -400,7 +400,7 @@ class Music(commands.Cog):
 
         try:
             player.members_timeout_task.cancel()
-        except:
+        except Exception:
             pass
 
         if deafen_check and bot.config["GUILD_DEAFEN_WARN"]:
@@ -559,7 +559,7 @@ class Music(commands.Cog):
 
         try:
             thread = inter.message.thread
-        except:
+        except Exception:
             thread = None
         inter.message = DummyMessage()
         inter.message.thread = thread
@@ -790,7 +790,7 @@ class Music(commands.Cog):
                 else:
                     try:
                         current_bot = free_bots.pop(0)
-                    except:
+                    except Exception:
                         return
 
                 if bot != current_bot:
@@ -825,7 +825,7 @@ class Music(commands.Cog):
 
         try:
             modal_message_id = int(inter.data.custom_id[15:])
-        except:
+        except Exception:
             modal_message_id = None
 
         attachment: Optional[disnake.Attachment] = None
@@ -1355,7 +1355,7 @@ class Music(commands.Cog):
                         try:
                             if len(info["thumbnails"]) > 2:
                                 embed.set_image(info["thumbnails"][0]['url'])
-                        except:
+                        except Exception:
                             pass
 
                     embeds.append(embed)
@@ -1384,12 +1384,12 @@ class Music(commands.Cog):
 
                     try:
                         func = msg.edit
-                    except:
+                    except Exception:
                         func = view.inter.response.edit_message
 
                     try:
                         embed = view.embeds[view.current_page]
-                    except:
+                    except Exception:
                         embed = embeds[0]
 
                     embed.description = "\n".join(embed.description.split("\n")[:-3])
@@ -1448,7 +1448,7 @@ class Music(commands.Cog):
                 if query.startswith("https://www.youtube.com/results"):
                     try:
                         query = f"ytsearch:{parse_qs(urlparse(query).query)['search_query'][0]}"
-                    except:
+                    except Exception:
                         raise GenericError(f"**指定されたリンクはサポートされていません:** {query}")
                     manual_selection = True
 
@@ -1896,7 +1896,7 @@ class Music(commands.Cog):
 
                 try:
                     q = f"https://www.youtube.com/playlist?list={query.split('&list=')[1]}"
-                except:
+                except Exception:
                     q = query
 
                 if not await bot.is_owner(inter.author):
@@ -2026,7 +2026,7 @@ class Music(commands.Cog):
             elif loadtype == "playlist":
                 try:
                     self.bot.pool.enqueue_playlist_embed_cooldown.get_bucket(inter).update_rate_limit()
-                except:
+                except Exception:
                     pass
                 components = [
                     disnake.ui.Button(emoji="💗", label="お気に入り", custom_id=PlayerControls.embed_add_fav),
@@ -2325,13 +2325,13 @@ class Music(commands.Cog):
 
         try:
             track = player.played.pop()
-        except:
+        except Exception:
             track = player.queue.pop()
 
         if not track and player.autoplay:
             try:
                 track = player.queue_autoplay.pop()
-            except:
+            except Exception:
                 pass
 
         if player.current:
@@ -3230,7 +3230,7 @@ class Music(commands.Cog):
         else:
             try:
                 mode = f" [`おすすめ`]({player.current.info['extra']['related']['uri']})"
-            except:
+            except Exception:
                 mode = "`おすすめ`"
             txt += f"> 👍 **⠂追加経由:** {mode}\n"
 
@@ -3610,7 +3610,7 @@ class Music(commands.Cog):
 
             try:
                 ephemeral = player.text_channel.id == inter.channel_id and player.static
-            except:
+            except Exception:
                 ephemeral = player.static
 
             await inter.send(
@@ -4089,49 +4089,49 @@ class Music(commands.Cog):
             try:
                 final_filters.remove("song_name")
                 txt.append(f"**名前に含まれる:** `{fix_characters(song_name)}`")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("song_author")
                 txt.append(f"**アップローダー/アーティスト名に含まれる:** `{fix_characters(song_author)}`")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("user")
                 txt.append(f"**リクエストしたメンバー:** {user.mention}")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("playlist")
                 txt.append(f"**プレイリスト:** {' | '.join(playlist_hyperlink)}")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("time_below")
                 txt.append(f"**最小再生時間:** `{time_format(min_duration)}`")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("time_above")
                 txt.append(f"**最大再生時間:** `{time_format(max_duration)}`")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("duplicates")
                 txt.append(f"**重複した曲**")
-            except:
+            except Exception:
                 pass
 
             try:
                 final_filters.remove("absent_members")
                 txt.append("`チャンネルから退出したメンバーがリクエストした曲。`")
-            except:
+            except Exception:
                 pass
 
             msg_txt = f"### ♻️ ⠂{inter.author.mention} がキューから {deleted_tracks} 曲を削除しました:\n" + "\n".join(f"[`{fix_characters(t.title, 45)}`](<{t.uri}>)" for t in tracklist[:7])
@@ -4302,7 +4302,7 @@ class Music(commands.Cog):
 
         try:
             has_id = song_name.split(" || ID > ")[1]
-        except:
+        except Exception:
             has_id = isinstance(inter, CustomContext)
 
         insert_func = player.queue.insert
@@ -4428,49 +4428,49 @@ class Music(commands.Cog):
         try:
             final_filters.remove("song_name")
             txt.append(f"**名前に含まれる:** `{fix_characters(song_name)}`")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("song_author")
             txt.append(f"**アップローダー/アーティスト名に含まれる:** `{fix_characters(song_author)}`")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("user")
             txt.append(f"**リクエストしたメンバー:** {user.mention}")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("playlist")
             txt.append(f"**プレイリスト:** {' | '.join(playlist_hyperlink)}")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("time_below")
             txt.append(f"**最小再生時間:** `{time_format(min_duration)}`")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("time_above")
             txt.append(f"**最大再生時間:** `{time_format(max_duration)}`")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("duplicates")
             txt.append(f"**重複した曲**")
-        except:
+        except Exception:
             pass
 
         try:
             final_filters.remove("absent_members")
             txt.append("`チャンネルから退出したメンバーがリクエストした曲。`")
-        except:
+        except Exception:
             pass
 
         components = [
@@ -4511,7 +4511,7 @@ class Music(commands.Cog):
         try:
             if not inter.author.voice:
                 return
-        except:
+        except Exception:
             pass
 
         if not self.bot.bot_ready or not self.bot.is_ready():
@@ -4971,7 +4971,7 @@ class Music(commands.Cog):
 
                 try:
                     player.guild.voice_client.cleanup()
-                except:
+                except Exception:
                     pass
 
                 if not vc:
@@ -5025,7 +5025,7 @@ class Music(commands.Cog):
 
             try:
                 channel = bot.get_channel(int(data["player_controller"]["channel"]))
-            except:
+            except Exception:
                 channel = None
 
             if not channel:
@@ -5303,7 +5303,7 @@ class Music(commands.Cog):
                         if not (matches:=URL_REG.findall(interaction.message.embeds[0].description)):
                             return
                         url = matches[0].split(">")[0]
-                except:
+                except Exception:
                     return
 
                 try:
@@ -5348,7 +5348,7 @@ class Music(commands.Cog):
 
                 try:
                     node = player.node
-                except:
+                except Exception:
                     node: Optional[wavelink.Node] = None
 
                 try:
@@ -6301,7 +6301,7 @@ class Music(commands.Cog):
 
             try:
                 error_msg, full_error_msg, kill_process, components, mention_author = parse_error(ctx, e)
-            except:
+            except Exception:
                 has_exception = e
             else:
                 if not error_msg:
@@ -6338,7 +6338,7 @@ class Music(commands.Cog):
             try:
                 try:
                     error_msg, full_error_msg, kill_process, components, mention_author = parse_error(message, has_exception)
-                except:
+                except Exception:
                     full_error_msg = has_exception
 
                 embed = disnake.Embed(
@@ -6436,7 +6436,7 @@ class Music(commands.Cog):
 
             try:
                 user_data["last_tracks"].remove(reg_query)
-            except:
+            except Exception:
                 pass
 
             if len(user_data["last_tracks"]) > 6:
@@ -6712,7 +6712,7 @@ class Music(commands.Cog):
 
                 try:
                     self.bot.pool.enqueue_playlist_embed_cooldown.get_bucket(message).update_rate_limit()
-                except:
+                except Exception:
                     pass
 
                 components.extend(
@@ -6764,7 +6764,7 @@ class Music(commands.Cog):
 
                 try:
                     self.bot.pool.enqueue_track_embed_cooldown.get_bucket(message).update_rate_limit()
-                except:
+                except Exception:
                     pass
 
                 components.extend(
@@ -6813,7 +6813,7 @@ class Music(commands.Cog):
     def cog_unload(self):
         try:
             self.error_report_task.cancel()
-        except:
+        except Exception:
             pass
 
     async def interaction_message(self, inter: Union[disnake.Interaction, CustomContext], txt, emoji: str = "✅",
@@ -6822,7 +6822,7 @@ class Music(commands.Cog):
 
         try:
             txt, txt_ephemeral = txt
-        except:
+        except Exception:
             txt_ephemeral = False
 
         try:
@@ -6897,7 +6897,7 @@ class Music(commands.Cog):
 
         try:
             self.bot.wavelink_node_reconnect_tasks[node.identifier].cancel()
-        except:
+        except Exception:
             pass
 
         self.bot.wavelink_node_reconnect_tasks[node.identifier] = self.bot.loop.create_task(self.node_reconnect(node))
@@ -6927,7 +6927,7 @@ class Music(commands.Cog):
 
                 try:
                     player._new_node_task.cancel()
-                except:
+                except Exception:
                     pass
 
                 player._new_node_task = player.bot.loop.create_task(player._wait_for_new_node())
@@ -6966,7 +6966,7 @@ class Music(commands.Cog):
         for q in queries:
             try:
                 lst.remove(q)
-            except:
+            except Exception:
                 continue
 
     def add_provider(self, lst, queries: list):
@@ -6994,7 +6994,7 @@ class Music(commands.Cog):
                 self.remove_provider(node.partial_providers, ["dzisrc:{isrc}", "dzsearch:{author} - {title}"])
                 try:
                     node.native_sources.remove("deezer")
-                except:
+                except Exception:
                     pass
             elif "dzsearch" not in node.search_providers:
                 node.native_sources.add("deezer")
@@ -7192,7 +7192,7 @@ class Music(commands.Cog):
                         if p in query:
                             try:
                                 query = f'https://www.youtube.com/watch?v={re.search(r"v=([a-zA-Z0-9_-]+)", query).group(1)}'
-                            except:
+                            except Exception:
                                 pass
                             break
             elif source:
@@ -7270,10 +7270,10 @@ class Music(commands.Cog):
 
             try:
                 artist, track = query.split(" - ", 1)
-            except:
+            except Exception:
                 try:
                     artist, track = query.split(' ', 1)
-                except:
+                except Exception:
                     raise GenericError("次の形式で検索を入力してください: アーティスト名 - 曲名")
 
             current = None
@@ -7441,7 +7441,7 @@ class Music(commands.Cog):
 
                 try:
                     player.reconnect_voice_channel_task.cancel()
-                except:
+                except Exception:
                     pass
                 player.reconnect_voice_channel_task = player.bot.loop.create_task(player.reconnect_voice_channel())
 
@@ -7458,11 +7458,11 @@ class Music(commands.Cog):
                 if after.channel == vc:
                     try:
                         player.members_timeout_task.cancel()
-                    except:
+                    except Exception:
                         pass
                     try:
                         check = (m for m in vc.members if not m.bot and not (m.voice.deaf or m.voice.self_deaf))
-                    except:
+                    except Exception:
                         check = None
                     player.start_members_timeout(check=bool(check))
             return
@@ -7511,7 +7511,7 @@ class Music(commands.Cog):
 
         try:
             check = [m for m in player.guild.me.voice.channel.members if not m.bot and not (m.voice.deaf or m.voice.self_deaf)]
-        except:
+        except Exception:
             check = None
 
         if player.stage_title_event and member.bot and not player.is_closing:
@@ -7571,12 +7571,12 @@ class Music(commands.Cog):
 
         try:
             channels.add(before.channel.id)
-        except:
+        except Exception:
             pass
 
         try:
             channels.add(after.channel.id)
-        except:
+        except Exception:
             pass
 
         try:
@@ -7685,13 +7685,13 @@ class Music(commands.Cog):
 
             try:
                 func = inter.edit_original_message
-            except:
+            except Exception:
                 try:
                     func = inter.store_message.edit
-                except:
+                except Exception:
                     try:
                         func = message.edit
-                    except:
+                    except Exception:
                         func = inter.send
                         kwargs["ephemeral"] = True
 

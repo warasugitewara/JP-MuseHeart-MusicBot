@@ -74,7 +74,7 @@ class DefaultSkin:
         else:
             try:
                 mode = f" [`おすすめ`]({player.current.info['extra']['related']['uri']})"
-            except:
+            except Exception:
                 mode = "`おすすめ`"
             txt += f"\n> -# 👍 **⠂** {mode}"
 

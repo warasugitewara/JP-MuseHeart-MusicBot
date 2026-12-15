@@ -63,7 +63,7 @@ class ClassicStaticSkin:
         else:
             try:
                 mode = f" [`おすすめ`]({player.current.info['extra']['related']['uri']})"
-            except:
+            except Exception:
                 mode = "`おすすめ`"
             txt += f"👍 **⠂追加方法:** {mode}\n"
 

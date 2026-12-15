@@ -651,7 +651,7 @@ async def process_idle_embed(bot: BotCore, guild: disnake.Guild, guild_data: dic
 
     try:
         channel = bot.get_channel(int(guild_data["player_controller"]["channel"]))
-    except:
+    except Exception:
         return
 
     try:
@@ -1529,13 +1529,13 @@ class FavMenuView(disnake.ui.View):
 
         try:
             self.components_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         try:
             for i in self.children[1].options:
                 i.default = self.current == i.value
-        except:
+        except Exception:
             pass
 
         for c in self.children:
@@ -1725,7 +1725,7 @@ class FavMenuView(disnake.ui.View):
             try:
                 url = f'[`{self.current}`]({self.data["fav_links"][self.current]})'
                 del self.data["fav_links"][self.current]
-            except:
+            except Exception:
                 await inter.edit_original_message(f"**リストに次の名前のお気に入りはありません:** {self.current}")
                 return
 
@@ -1765,7 +1765,7 @@ class FavMenuView(disnake.ui.View):
             try:
                 url = f'[`{self.current}`]({item})'
                 del self.data["integration_links"][self.current]
-            except:
+            except Exception:
                 await inter.send(f"**リストに次の名前の連携はありません:** {self.current}", ephemeral=True)
                 return
 
@@ -1952,7 +1952,7 @@ class FavMenuView(disnake.ui.View):
 
         try:
             self.components_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         await inter.response.edit_message(content="**マネージャーを閉じました。**", view=None)
@@ -1963,7 +1963,7 @@ class FavMenuView(disnake.ui.View):
 
         try:
             self.components_updater_task.cancel()
-        except:
+        except Exception:
             pass
 
         if self.mode == ViewMode.fav_manager:
@@ -3062,7 +3062,7 @@ class SkinEditorMenu(disnake.ui.View):
             try:
                 if len(str(info["queue_max_entries"])) > 2:
                     info["queue_max_entries"] = 7
-            except:
+            except Exception:
                 pass
 
             try:

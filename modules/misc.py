@@ -457,7 +457,7 @@ class Misc(commands.Cog):
 
         try:
             lavalink_ram = psutil.Process(self.bot.pool.lavalink_instance.pid).memory_info().rss
-        except:
+        except Exception:
             lavalink_ram = 0
 
         python_ram = psutil.Process(getpid()).memory_info().rss
@@ -472,7 +472,7 @@ class Misc(commands.Cog):
 
         try:
             color = bot.get_color(inter.guild.me if inter.guild else guild.me)
-        except:
+        except Exception:
             color = bot.get_color()
 
         embed = disnake.Embed(description="", color=color)
@@ -907,7 +907,7 @@ class Misc(commands.Cog):
 
         try:
             self.task.cancel()
-        except:
+        except Exception:
             pass
 
 

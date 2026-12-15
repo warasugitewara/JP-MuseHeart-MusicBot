@@ -53,7 +53,7 @@ def replaces(
                 requester_display_name = "おすすめ"
                 requester_mention = "おすすめ"
                 requester_avatar = guild.me.display_avatar.replace(static_format="png", size=512).url
-        except:
+        except Exception:
             requester_global_name = "不明..."
             requester_display_name = "不明..."
             requester_mention = f"<@{player.current.requester}>"
@@ -135,7 +135,7 @@ def skin_converter(info: dict, guild: disnake.Guild, ctx: Union[CustomContext, d
     try:
         if len(str(info["queue_max_entries"])) > 2:
             info["queue_max_entries"] = 7
-    except:
+    except Exception:
         pass
 
     queue_max_entries = info.pop("queue_max_entries", 7)

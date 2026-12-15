@@ -162,12 +162,12 @@ class CustomContext(commands.Context):
 
         try:
             kwargs.pop("ephemeral")
-        except:
+        except Exception:
             pass
 
         try:
             kwargs.pop("fail_if_not_exists")
-        except:
+        except Exception:
             pass
 
         try:
@@ -185,11 +185,11 @@ class CustomContext(commands.Context):
 
         try:
             kwargs.pop("ephemeral")
-        except:
+        except Exception:
             pass
         try:
             kwargs.pop("fail_if_not_exists")
-        except:
+        except Exception:
             pass
 
         try:
@@ -482,7 +482,7 @@ async def send_idle_embed(
                 elif p == "http":
                     continue
                 providers.add(p)
-        except:
+        except Exception:
             continue
 
     embed = disnake.Embed(description="**ボイスチャンネルに参加して、" +
@@ -680,7 +680,7 @@ def get_source_emoji_cfg(bot: BotCore, url: str):
 
     try:
         return bot.pool.emoji_data["music_sources"][source]
-    except:
+    except Exception:
         return None
 
 def music_source_emoji_url(url: str):
@@ -743,7 +743,7 @@ async def select_bot_pool(inter: Union[CustomContext, disnake.MessageInteraction
 
         try:
             allow_private = inter.application_command.extras["allow_private"]
-        except:
+        except Exception:
             allow_private = False
 
         if allow_private:
@@ -840,7 +840,7 @@ def queue_track_index(inter: disnake.ApplicationCommandInteraction, bot: BotCore
 
     try:
         query, unique_id = query.split(" || ID > ")
-    except:
+    except Exception:
         unique_id = None
 
     query_split = query.lower().split()
