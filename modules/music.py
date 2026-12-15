@@ -700,7 +700,7 @@ class Music(commands.Cog):
                     func = inter.edit_original_message
                 await func(
                     embed=disnake.Embed(
-                        description=f"**{inter.author.mention} operação cancelada.**\n"
+                        description=f"**{inter.author.mention} 操作をキャンセルしました。**\n"
                                     f"**ボイスチャンネル/ステージへの接続に時間がかかりすぎました。**", color=color
                     )
                 )
@@ -3934,7 +3934,7 @@ class Music(commands.Cog):
 
         if min_duration and max_duration:
             raise GenericError(
-                "**duração_abaixo_de** または **duração_acima_de** のいずれか一つだけを選択してください。")
+                "**min_duration** と **max_duration** はどちらか一方だけを指定してください。")
 
         try:
             bot = inter.music_bot
@@ -4253,7 +4253,7 @@ class Music(commands.Cog):
 
         if min_duration and max_duration:
             raise GenericError(
-                "**duração_abaixo_de** または **duração_acima_de** のいずれか一つだけを選択してください。")
+                "**min_duration** と **max_duration** はどちらか一方だけを指定してください。")
 
         try:
             bot = inter.music_bot
@@ -7489,10 +7489,9 @@ class Music(commands.Cog):
                         await asyncio.sleep(1)
                         await player.guild.voice_client.move_to(before.channel)
                     else:
-                        player.set_command_log(text="O player foi finalizado porque me moveram ao canal "
-                                                    f"{after.channel.mention} no qual o bot {b.user.mention} "
-                                                    "também estava conectado gerando incompatibilidade com "
-                                                    "meu sistema de multi-voice.", emoji="⚠️")
+                        player.set_command_log(text=f"{after.channel.mention} に移動されましたが、そのチャンネルには "
+                                                    f"{b.user.mention} が既に接続しているため、マルチボイスの仕組みと "
+                                                    "両立できずプレイヤーを終了しました。", emoji="⚠️")
                         await player.destroy()
                     return
                 except AttributeError:

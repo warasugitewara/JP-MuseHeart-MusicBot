@@ -180,7 +180,7 @@ class EmbedLinkStaticSkin:
                     options=[
                         disnake.SelectOption(
                             label=fix_characters(f"{n+1}. {t.single_title}", 47),
-                            description=fix_characters(f"[{time_format(t.duration) if not t.is_stream else '🔴 Live'}]. {t.authors_string}", 47),
+                            description=fix_characters(f"[{time_format(t.duration) if not t.is_stream else '🔴 ライブ'}]. {t.authors_string}", 47),
                             value=f"{n:02d}.{t.title[:96]}"
                         ) for n, t in enumerate(itertools.islice(queue, 25))
                     ]
@@ -192,7 +192,7 @@ class EmbedLinkStaticSkin:
                 disnake.SelectOption(
                     label= "歌詞を表示", emoji="📃",
                     value=PlayerControls.lyrics,
-                    description="Obter letra da 現在の曲."
+                    description="現在の曲の歌詞を取得します。"
                 )
             )
 
