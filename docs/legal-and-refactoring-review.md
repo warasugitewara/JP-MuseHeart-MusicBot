@@ -1533,3 +1533,34 @@ youtube-source 自動更新、SHA-256 検証、jabba スクリプトのコミッ
   連続スキップによる API 負荷対策と思われるため変更していません）。
 - **Docker イメージの配布**: `NOTICE.md` のとおり、Apache-2.0 の依存を組み込んだ
   イメージの第三者への配布は GPL-2.0-only との関係で注意が必要です。
+
+# 第4部: リファクタリング（2026-12-15）
+
+- **対象**: `4978952` 時点。ブランチ `claude/musicbot-refactor-u4zd0e`。
+- **方法**: Python 3.13 の venv に `requirements.txt` から依存を入れ、CI と同じ
+  構文チェック・ruff・全モジュールの import・unittest で確認した。
+- **未検証**: Discord / Lavalink に接続しての動作、Docker イメージのビルド。
+
+## 対応したもの
+
+| ID | 内容 |
+|---|---|
+| R-17 スキンの重複 | ✅ ボタン・「その他のオプション」メニュー・固定プレイヤーの「次の曲」メニューとキュー表示を `utils/music/skin_utils.py` の `controller_components()` / `controller_options()` / `queue_select()` / `static_queue_embed()` に集約（10ファイルで約950行減）。先に全15スキン×8通りの入力の出力を `tests/data/skin_snapshots.json` に記録し、集約の前後で一致することを確認した（`tests/test_skins.py`）。見た目を意図して変えたときは `python -m tests.skin_harness --update` で作り直す |
+| R-11 裸の except | 一部 ✅ try の本体が同期処理だけ（`await` 等や `.result()` 等の呼び出しが無い）216箇所を `except Exception:` にした。`await` を含む128箇所と `wavelink/` の9箇所は未対応（第3部の訂正のとおり、キャンセルの伝わり方が変わるため） |
+| lint | ✅ 未使用の import・変数、プレースホルダの無い f-string を解消し、ruff の対象に F401 / F541 / F811 / F841 を追加 |
+
+## 見つけて直した不具合（挙動が変わるもの、コミットを分けてある）
+
+| 内容 |
+|---|
+| 固定プレイヤー（default / default_progressbar）のキューに出る再生予定時刻がずれていた。2曲目以降に直前ではなくその曲の長さを足し、「再生終了」は再生中の曲の長さを二重に足していた。default_progressbar は起点が過去の時刻だった |
+| 固定プレイヤー4スキンの「Obter letra da 現在の曲.」「🔴 Live」、/clear・/move のエラーにある実在しない引数名 `duração_abaixo_de`、接続待ちタイムアウトとマルチボイスでの終了メッセージのポルトガル語を日本語化 |
+| 複数ボット構成のヒントで、起動途中の他ボットを飛ばす判定が `b.user` ではなく `self.bot.user` を見ていた |
+
+## 残しているもの
+
+- R-10 巨大関数（`Music.play` 約1,450行など）: 実機での動作確認ができない環境では、
+  分割の前後で挙動が同じことを確かめる手段がない。スキンと同様に、触る部分から
+  先に入出力を固定するテストを足してから切り出すのが安全。
+- disnake は本番で動いている開発版のコミット（2.12.0a1）に固定している。
+  PyPI には 2.12.2 が出ているが、更新は動作確認とあわせて行う。
