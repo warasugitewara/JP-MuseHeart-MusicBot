@@ -19,6 +19,24 @@ class TimeFormatTest(unittest.TestCase):
             with self.subTest(ms=ms):
                 self.assertEqual(time_format(ms), expected)
 
+    def test_clock_format_with_days(self):
+        self.assertEqual(time_format(86_400_000), "1日")
+        self.assertEqual(time_format(2 * 86_400_000 + 3_661_000), "2日 1:01:01")
+        self.assertEqual(time_format(86_400_000 + 61_000), "1日 01:01")
+
+    def test_with_names(self):
+        cases = {
+            0: "1秒",
+            5_000: "5秒",
+            65_000: "1分5秒",
+            3_600_000: "1時間",
+            90_061_000: "1日1時間1分1秒",
+            2 * 86_400_000 + 120_000: "2日2分",
+        }
+        for ms, expected in cases.items():
+            with self.subTest(ms=ms):
+                self.assertEqual(time_format(ms, use_names=True), expected)
+
 
 class StringToSecondsTest(unittest.TestCase):
 
