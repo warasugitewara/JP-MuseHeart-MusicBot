@@ -1412,19 +1412,7 @@ class Music(commands.Cog):
 
         if query.startswith(">> [💾 保存済みキュー 💾] <<"):
 
-            try:
-                async with aiofiles.open(f"./local_database/saved_queues_v1/users/{inter.author.id}.pkl", 'rb') as f:
-                    f_content = await f.read()
-                    try:
-                        f_content = zlib.decompress(f_content)
-                    except zlib.error:
-                        pass
-                    data = pickle.loads(f_content)
-            except FileNotFoundError:
-                raise GenericError("**保存したキューは既に削除されています...**")
-
-            tracks = await self.check_player_queue(inter.author, bot, guild.id, self.bot.pool.process_track_cls(data["tracks"])[0])
-            node = await self.get_best_node(bot)
+            tracks, node = await self._load_saved_queue(inter=inter, bot=bot, guild=guild)
             queue_loaded = True
             source = False
 
@@ -2005,6 +1993,24 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _load_saved_queue(self, inter, bot: BotCore, guild: disnake.Guild):
+        """play() 用: /save_queue で保存したキューを読み込み、(曲リスト, ノード) を返す。"""
+        try:
+            async with aiofiles.open(f"./local_database/saved_queues_v1/users/{inter.author.id}.pkl", 'rb') as f:
+                f_content = await f.read()
+                try:
+                    f_content = zlib.decompress(f_content)
+                except zlib.error:
+                    pass
+                data = pickle.loads(f_content)
+        except FileNotFoundError:
+            raise GenericError("**保存したキューは既に削除されています...**")
+
+        tracks = await self.check_player_queue(inter.author, bot, guild.id, self.bot.pool.process_track_cls(data["tracks"])[0])
+        node = await self.get_best_node(bot)
+
+        return tracks, node
 
     async def _send_play_result_embed(
             self, inter, bot: BotCore, original_bot: BotCore, player: LavalinkPlayer, embed: disnake.Embed,
