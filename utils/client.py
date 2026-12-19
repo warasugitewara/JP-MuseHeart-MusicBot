@@ -44,6 +44,7 @@ from utils.music.remote_lavalink_serverlist import get_lavalink_servers
 from utils.others import CustomContext, token_regex, sort_dict_recursively, terminate_process
 from utils.owner_panel import PanelView
 from utils.background_tasks import create_background_task
+from utils.shutdown import GracefulShutdown
 from web_app import WSClient, start
 
 if os.name != "nt":
@@ -966,6 +967,10 @@ class BotPool:
 
         self.loop = asyncio.new_event_loop()
         asyncio.set_event_loop(self.loop)
+
+        # SIGTERM / SIGINT で全プレイヤーのセッションを保存してから終了する (Windows では無効)。
+        # RUN_RPC_SERVER 時の tornado の IOLoop も同じ asyncio ループ上で動く。
+        GracefulShutdown(self.loop, self.get_all_bots, terminate_process).install()
 
         for k, v in all_tokens.items():
             load_bot(k, v, load_modules_log=load_modules_log)
