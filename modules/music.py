@@ -1981,63 +1981,11 @@ class Music(commands.Cog):
 
         if not is_pin:
 
-            if not player.is_connected:
-                try:
-                    embed.description += f"\n`ボイスチャンネル:` {voice_channel.mention}"
-                except AttributeError:
-                    pass
-
-            embed.description += embed_description
-
-            try:
-                func = inter.edit_original_message
-            except AttributeError:
-                if msg:
-                    func = msg.edit
-                elif inter.message.author.id == bot.user.id:
-                    func = inter.message.edit
-                else:
-                    func = inter.send
-
-            footer_txt = f"`♾️` [`{user_data['lastfm']['username']}`](https://www.last.fm/user/{user_data['lastfm']['username']})" if user_data["lastfm"]["sessionkey"] and user_data["lastfm"]["scrobble"] else ""
-
-            try:
-                if original_bot.user.id != self.bot.user.id:
-                    embed.description += f"\n-# **Via:** {bot.user.mention}" + (f" ⠂{footer_txt}" if footer_txt else "")
-                elif footer_txt:
-                    embed.description += f"\n-# {footer_txt}"
-            except AttributeError:
-                if footer_txt:
-                    embed.description += f"\n-# {footer_txt}"
-
-            if mix:
-                components = []
-
-            elif loadtype == "track":
-                components = [
-                    disnake.ui.Button(emoji="💗", label="お気に入り", custom_id=PlayerControls.embed_add_fav),
-                    disnake.ui.Button(emoji="▶️", label="再生" + ("する（今すぐ）" if (player.current and player.current.autoplay) else ""), custom_id=PlayerControls.embed_forceplay),
-                    disnake.ui.Button(emoji="<:add_music:588172015760965654>", label="キューに追加",
-                                      custom_id=PlayerControls.embed_enqueue_track),
-                ]
-
-            elif loadtype == "playlist":
-                try:
-                    self.bot.pool.enqueue_playlist_embed_cooldown.get_bucket(inter).update_rate_limit()
-                except Exception:
-                    pass
-                components = [
-                    disnake.ui.Button(emoji="💗", label="お気に入り", custom_id=PlayerControls.embed_add_fav),
-                    disnake.ui.Button(emoji="<:add_music:588172015760965654>", label="キューに追加",
-                                      custom_id=PlayerControls.embed_enqueue_playlist)
-                ]
-            else:
-                components = None
-
-            kw_embed = {"components": components} if components else {"view": None}
-            if image_file:
-                kw_embed["file"] = image_file
-            await func(embed=embed, **kw_embed)
+            await self._send_play_result_embed(
+                inter=inter, bot=bot, original_bot=original_bot, player=player, embed=embed,
+                embed_description=embed_description, voice_channel=voice_channel, msg=msg,
+                user_data=user_data, mix=mix, loadtype=loadtype, image_file=image_file
+            )
 
         if not player.is_connected:
 
@@ -2057,6 +2005,70 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _send_play_result_embed(
+            self, inter, bot: BotCore, original_bot: BotCore, player: LavalinkPlayer, embed: disnake.Embed,
+            embed_description: str, voice_channel, msg, user_data: dict, mix: bool, loadtype: Optional[str],
+            image_file: Optional[disnake.File]
+    ):
+        """play() で追加した曲/プレイリストの結果 Embed を送信する (固定プレイヤー経由ではない場合)。"""
+        if not player.is_connected:
+            try:
+                embed.description += f"\n`ボイスチャンネル:` {voice_channel.mention}"
+            except AttributeError:
+                pass
+
+        embed.description += embed_description
+
+        try:
+            func = inter.edit_original_message
+        except AttributeError:
+            if msg:
+                func = msg.edit
+            elif inter.message.author.id == bot.user.id:
+                func = inter.message.edit
+            else:
+                func = inter.send
+
+        footer_txt = f"`♾️` [`{user_data['lastfm']['username']}`](https://www.last.fm/user/{user_data['lastfm']['username']})" if user_data["lastfm"]["sessionkey"] and user_data["lastfm"]["scrobble"] else ""
+
+        try:
+            if original_bot.user.id != self.bot.user.id:
+                embed.description += f"\n-# **Via:** {bot.user.mention}" + (f" ⠂{footer_txt}" if footer_txt else "")
+            elif footer_txt:
+                embed.description += f"\n-# {footer_txt}"
+        except AttributeError:
+            if footer_txt:
+                embed.description += f"\n-# {footer_txt}"
+
+        if mix:
+            components = []
+
+        elif loadtype == "track":
+            components = [
+                disnake.ui.Button(emoji="💗", label="お気に入り", custom_id=PlayerControls.embed_add_fav),
+                disnake.ui.Button(emoji="▶️", label="再生" + ("する（今すぐ）" if (player.current and player.current.autoplay) else ""), custom_id=PlayerControls.embed_forceplay),
+                disnake.ui.Button(emoji="<:add_music:588172015760965654>", label="キューに追加",
+                                  custom_id=PlayerControls.embed_enqueue_track),
+            ]
+
+        elif loadtype == "playlist":
+            try:
+                self.bot.pool.enqueue_playlist_embed_cooldown.get_bucket(inter).update_rate_limit()
+            except Exception:
+                pass
+            components = [
+                disnake.ui.Button(emoji="💗", label="お気に入り", custom_id=PlayerControls.embed_add_fav),
+                disnake.ui.Button(emoji="<:add_music:588172015760965654>", label="キューに追加",
+                                  custom_id=PlayerControls.embed_enqueue_playlist)
+            ]
+        else:
+            components = None
+
+        kw_embed = {"components": components} if components else {"view": None}
+        if image_file:
+            kw_embed["file"] = image_file
+        await func(embed=embed, **kw_embed)
 
     @play.autocomplete("search")
     async def fav_add_autocomplete(self, inter: disnake.Interaction, query: str):
