@@ -116,7 +116,7 @@ class SpotifyClient(SharedSessionMixin):
             while True:
                 try:
                     result_extra = await self.request(path=f"playlists/{playlist_id}/tracks?offset={offset}&limit=100")
-                except:
+                except Exception:
                     traceback.print_exc()
                     break
                 else:

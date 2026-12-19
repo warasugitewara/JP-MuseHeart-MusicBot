@@ -1120,7 +1120,7 @@ class LavalinkPlayer(wavelink.Player):
                             elif self.text_channel:
                                 try:
                                     await self.text_channel.send(embed=disnake.Embed(description=f"-# `⚠️ -` {txt}", color=self.bot.get_color(self.guild.me)), delete_after=10)
-                                except:
+                                except Exception:
                                     traceback.print_exc()
                             await asyncio.sleep(5)
                             await self.change_node(new_node.identifier)
@@ -1137,7 +1137,7 @@ class LavalinkPlayer(wavelink.Player):
                                 await self.text_channel.send(embed=disnake.Embed(
                                     description=txt, color=self.bot.get_color(self.guild.me)
                                 ), delete_after=30)
-                            except:
+                            except Exception:
                                 self.set_command_log(text=txt, emoji="⚠️", controller=True)
                             self.yt_warn = True
                             await send_report()
@@ -1218,7 +1218,7 @@ class LavalinkPlayer(wavelink.Player):
                 try:
                     await self.text_channel.purge(
                         check=lambda m: m.channel.id != m.id and (not m.pinned or not m.is_system()))
-                except:
+                except Exception:
                     pass
                 self.channel_purged = True
                 return
@@ -1458,7 +1458,7 @@ class LavalinkPlayer(wavelink.Player):
                     description=f"**{msg}**", color=self.bot.get_color(self.guild.me))
                 try:
                     await self.text_channel.send(embed=embed, allowed_mentions=self.allowed_mentions)
-                except:
+                except Exception:
                     pass
 
             await self.destroy()
@@ -1636,7 +1636,7 @@ class LavalinkPlayer(wavelink.Player):
                             self.lastfm_artists.insert(0, track_data.author)
                         except LastFmException as e:
                             print(f"Last.FM recommendations error: {repr(e)}")
-                        except:
+                        except Exception:
                             traceback.print_exc()
 
                     try:
@@ -1743,7 +1743,7 @@ class LavalinkPlayer(wavelink.Player):
                                     f"{error_msg}",
                         color=disnake.Colour.red())
                     await self.text_channel.send(embed=embed, delete_after=10)
-                except:
+                except Exception:
                     traceback.print_exc()
                 await asyncio.sleep(7)
                 return
@@ -1879,7 +1879,7 @@ class LavalinkPlayer(wavelink.Player):
                     if self.autoplay or self.keep_connected:
                         try:
                             track = await self.get_autoqueue_tracks()
-                        except:
+                        except Exception:
                             print(traceback.format_exc())
                             self.locked = False
                             await asyncio.sleep(60)
@@ -1928,7 +1928,7 @@ class LavalinkPlayer(wavelink.Player):
                                         color=self.bot.get_color()
                                     )
                                 )
-                            except:
+                            except Exception:
                                 print(traceback.format_exc())
 
                             self.locked = False
@@ -1946,7 +1946,7 @@ class LavalinkPlayer(wavelink.Player):
                                         color=self.bot.get_color()
                                     ), delete_after=10
                                 )
-                            except:
+                            except Exception:
                                 print(traceback.format_exc())
 
                             await asyncio.sleep(10)
@@ -2002,7 +2002,7 @@ class LavalinkPlayer(wavelink.Player):
                                             tracks = await self.node.get_tracks(
                                                 query, track_cls=LavalinkTrack, playlist_cls=LavalinkPlaylist
                                             )
-                                        except:
+                                        except Exception:
                                             exceptions += f"{traceback.format_exc()}\n"
                                             await asyncio.sleep(1)
                                             continue
@@ -2079,7 +2079,7 @@ class LavalinkPlayer(wavelink.Player):
                                     color=self.bot.get_color()
                                 ), delete_after=10
                             )
-                        except:
+                        except Exception:
                             print(traceback.format_exc())
 
                         await asyncio.sleep(10)
@@ -2324,7 +2324,7 @@ class LavalinkPlayer(wavelink.Player):
             if self.has_thread or self.static or self.text_channel.last_message_id == self.message.id:
                 try:
                     await self.message.edit(**kwargs)
-                except:
+                except Exception:
                     print(traceback.format_exc())
                     if self.text_channel and not self.static:
                         self.message = await self.text_channel.send(**kwargs)
@@ -2337,7 +2337,7 @@ class LavalinkPlayer(wavelink.Player):
         if send_message:
             try:
                 await self.message.delete()
-            except:
+            except Exception:
                 pass
             self.message = await self.text_channel.send(**kwargs)
 
@@ -2350,17 +2350,17 @@ class LavalinkPlayer(wavelink.Player):
 
         try:
             await self.process_rpc(vc)
-        except:
+        except Exception:
             print(traceback.format_exc())
 
         try:
             await self.process_idle_message()
-        except:
+        except Exception:
             print(traceback.format_exc())
 
         try:
             await self.update_stage_topic()
-        except:
+        except Exception:
             pass
 
         if self.keep_connected:
@@ -2502,7 +2502,7 @@ class LavalinkPlayer(wavelink.Player):
             try:
                 if not interaction.response.is_done():
                     await interaction.response.defer()
-            except:
+            except Exception:
                 pass
             return
 
@@ -2511,7 +2511,7 @@ class LavalinkPlayer(wavelink.Player):
                 try:
                     if not interaction.response.is_done():
                         await interaction.response.defer()
-                except:
+                except Exception:
                     pass
             else:
                 await self.process_idle_message()
@@ -2521,7 +2521,7 @@ class LavalinkPlayer(wavelink.Player):
             try:
                 if not interaction.response.is_done():
                     await interaction.response.defer()
-            except:
+            except Exception:
                 pass
             return
 
@@ -2532,7 +2532,7 @@ class LavalinkPlayer(wavelink.Player):
 
             try:
                 await self.process_rpc()
-            except:
+            except Exception:
                 traceback.print_exc()
 
         if self.retry_setup_hints:
@@ -2560,7 +2560,7 @@ class LavalinkPlayer(wavelink.Player):
             try:
                 if not interaction.response.is_done():
                     await interaction.response.defer()
-            except:
+            except Exception:
                 pass
             return
 
@@ -2594,7 +2594,8 @@ class LavalinkPlayer(wavelink.Player):
                         except disnake.Forbidden:
                             self.message = None
                             self.text_channel = None
-                        except:
+                        except (Exception, asyncio.CancelledError):
+                            # self.updating = True の間にあるため、キャンセルで抜けると updating が戻らず以後の更新が止まる。従来どおりキャンセルも握りつぶす。
                             self.message = await self.text_channel.send(allowed_mentions=self.allowed_mentions, **data)
 
             else:
@@ -2763,7 +2764,8 @@ class LavalinkPlayer(wavelink.Player):
                         await interaction.response.edit_message(allowed_mentions=self.allowed_mentions,
                                                                 **data)
                     self.updating = False
-                except:
+                except (Exception, asyncio.CancelledError):
+                    # self.updating = True の間にあるため、キャンセルで抜けると updating が戻らず以後の更新が止まる。従来どおりキャンセルも握りつぶす。
                     traceback.print_exc()
                 else:
                     self.start_message_updater_task()
@@ -2786,7 +2788,7 @@ class LavalinkPlayer(wavelink.Player):
                         except asyncio.CancelledError:
                             traceback.print_exc()
                             return
-                        except:
+                        except Exception:
                             traceback.print_exc()
 
                             try:
@@ -2855,7 +2857,8 @@ class LavalinkPlayer(wavelink.Player):
                 try:
                     self.message = await self.text_channel.send(allowed_mentions=self.allowed_mentions,
                                                                 **data)
-                except:
+                except (Exception, asyncio.CancelledError):
+                    # self.updating = True の間にあるため、キャンセルで抜けると updating が戻らず以後の更新が止まる。従来どおりキャンセルも握りつぶす。
                     traceback.print_exc()
                 else:
                     if self.static:
@@ -2887,7 +2890,8 @@ class LavalinkPlayer(wavelink.Player):
         try:
             if self.guild.me:
                 await self.message.delete()
-        except:
+        except (Exception, asyncio.CancelledError):
+            # invoke_np の self.updating = True の間から呼ばれるため、従来どおりキャンセルも握りつぶして self.message = None まで進める。
             pass
 
         self.message = None
@@ -2919,7 +2923,7 @@ class LavalinkPlayer(wavelink.Player):
 
                 try:
                     await self.invoke_np()
-                except:
+                except Exception:
                     traceback.print_exc()
                 else:
                     self.update = False
@@ -2930,7 +2934,7 @@ class LavalinkPlayer(wavelink.Player):
 
                 try:
                     await self.invoke_np()
-                except:
+                except Exception:
                     traceback.print_exc()
 
                 self.update = False
@@ -3038,14 +3042,14 @@ class LavalinkPlayer(wavelink.Player):
 
             try:
                 await self.process_rpc(vc, close=True)
-            except:
+            except Exception:
                 traceback.print_exc()
 
             if self.static:
 
                 try:
                     await send_idle_embed(inter or self.message, self.command_log, bot=self.bot)
-                except:
+                except Exception:
                     traceback.print_exc()
                     pass
 
@@ -3088,7 +3092,7 @@ class LavalinkPlayer(wavelink.Player):
                                                 description="**現在の会話のソングリクエストセッションが終了しました。**",
                                             )
                                         )
-                                    except:
+                                    except Exception:
                                         pass
 
                                 if channel.owner.id == self.bot.user.id or channel.parent.permissions_for(
@@ -3394,7 +3398,7 @@ class LavalinkPlayer(wavelink.Player):
                         await self._dispatch_voice_update()
                     else:
                         await self.change_node(node.identifier)
-                except:
+                except Exception:
                     await asyncio.sleep(5)
                     continue
 

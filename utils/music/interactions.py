@@ -656,7 +656,7 @@ async def process_idle_embed(bot: BotCore, guild: disnake.Guild, guild_data: dic
 
     try:
         message = await channel.fetch_message(int(guild_data["player_controller"]["message_id"]))
-    except:
+    except Exception:
         message = None
 
     await send_idle_embed(message or channel, bot=bot, guild_data=guild_data)
@@ -1135,7 +1135,7 @@ class FavModalAdd(disnake.ui.Modal):
 
             try:
                 await inter.response.defer(ephemeral=True, with_message=True)
-            except:
+            except Exception:
                 pass
 
             self.view.data = await self.view.bot.get_global_data(inter.author.id, db_name=DBModel.users)
@@ -1544,13 +1544,13 @@ class FavMenuView(disnake.ui.View):
         if isinstance(self.ctx, CustomContext):
             try:
                 await self.message.edit(view=self)
-            except:
+            except Exception:
                 pass
 
         else:
             try:
                 await self.ctx.edit_original_message(view=self)
-            except:
+            except Exception:
                 pass
 
         self.stop()
@@ -1845,7 +1845,7 @@ class FavMenuView(disnake.ui.View):
 
             try:
                 await process_idle_embed(self.bot, guild, guild_data=self.guild_data)
-            except:
+            except Exception:
                 traceback.print_exc()
 
             self.log = "サーバーのお気に入りリストが正常にクリアされました！"
@@ -2326,12 +2326,12 @@ class SetStageTitle(disnake.ui.View):
         if isinstance(self.ctx, CustomContext):
             try:
                 await self.message.edit(view=self)
-            except:
+            except Exception:
                 pass
         else:
             try:
                 await self.ctx.edit_original_message(view=self)
-            except:
+            except Exception:
                 pass
 
     async def interaction_check(self, inter: disnake.MessageInteraction) -> bool:
@@ -2529,12 +2529,12 @@ class SkinEditorMenu(disnake.ui.View):
         if isinstance(self.ctx, CustomContext):
             try:
                 await self.message.edit(view=self)
-            except:
+            except Exception:
                 pass
         else:
             try:
                 await self.ctx.edit_original_message(view=self)
-            except:
+            except Exception:
                 pass
 
     def build_embeds(self) -> dict:

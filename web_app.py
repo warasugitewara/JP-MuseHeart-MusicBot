@@ -461,7 +461,7 @@ class WSClient:
 
         try:
             await self.connection.send_json(data)
-        except:
+        except Exception:
             print_exc()
 
     def clear_tasks(self):

@@ -311,7 +311,7 @@ class EmbedPaginator(disnake.ui.View):
 
         try:
             await self.message.delete()
-        except:
+        except Exception:
             pass
 
         self.stop()
@@ -801,7 +801,7 @@ async def select_bot_pool(inter: Union[CustomContext, disnake.MessageInteraction
         except asyncio.TimeoutError:
             try:
                 await msg.edit(conent="選択時間が切れました！", embed=None, view=None)
-            except:
+            except Exception:
                 pass
             return None, None
 

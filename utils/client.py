@@ -1191,7 +1191,7 @@ class BotCore(commands.AutoShardedBot):
             with open(f"./.app_commands_sync_data/{self.user.id}-old.json", "w", encoding="utf-8") as f:
                 await self.loop.run_in_executor(None, lambda: json.dump(synced_cmds, f, indent=4))
 
-        except:
+        except Exception:
             traceback.print_exc()
 
     def sync_command_cooldowns(self, force=False):
