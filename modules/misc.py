@@ -423,7 +423,7 @@ class Misc(commands.Cog):
                     kwargs["delete_after"] = 600
                 await asyncio.sleep(1)
                 await channel.send(f"{send_video}\n\nこの機能を紹介する[**動画**]({self.bot.config['MULTIVOICE_VIDEO_DEMO_URL']})をご覧ください。", **kwargs)
-        except:
+        except Exception:
             print(f"新しいサーバーのメッセージをチャンネルに送信できませんでした: {channel}\n"
                   f"チャンネルID: {channel.id}\n"
                   f"チャンネルタイプ: {type(channel)}\n"
@@ -686,7 +686,7 @@ class Misc(commands.Cog):
         except (AttributeError, disnake.InteractionNotEditable):
             try:
                 await inter.response.edit_message(embed=embed, components=components)
-            except:
+            except Exception:
                 await inter.send(embed=embed, ephemeral=True, components=components)
 
 
@@ -713,7 +713,7 @@ class Misc(commands.Cog):
             try:
                 if not bot.appinfo.bot_public and not await bot.is_owner(inter.author):
                     continue
-            except:
+            except Exception:
                 continue
 
             kwargs = {}
@@ -933,7 +933,7 @@ class GuildLog(commands.Cog):
             await self.bot.music.players[guild.id].destroy()
         except KeyError:
             pass
-        except:
+        except Exception:
             traceback.print_exc()
 
         if not self.hook_url:
@@ -941,7 +941,7 @@ class GuildLog(commands.Cog):
 
         try:
             await self.send_hook(guild, title="サーバーから削除されました", color=disnake.Color.red())
-        except:
+        except Exception:
             traceback.print_exc()
 
         await self.bot.update_appinfo()
@@ -955,7 +955,7 @@ class GuildLog(commands.Cog):
             guild_data = await self.bot.get_data(guild.id, db_name=DBModel.guilds)
             guild_data["player_controller"] = deepcopy(db_models[DBModel.guilds]["player_controller"])
             await self.bot.update_data(guild.id, guild_data, db_name=DBModel.guilds)
-        except:
+        except Exception:
             traceback.print_exc()
 
         if not self.hook_url:
@@ -963,7 +963,7 @@ class GuildLog(commands.Cog):
 
         try:
             await self.send_hook(guild, title="新しいサーバーに追加されました", color=disnake.Color.green())
-        except:
+        except Exception:
             traceback.print_exc()
 
         await self.bot.update_appinfo()

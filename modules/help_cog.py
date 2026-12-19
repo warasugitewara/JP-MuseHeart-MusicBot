@@ -135,7 +135,7 @@ async def check_perms(ctx: CustomContext, cmd: commands.Command):
     try:
         if cmd.hidden and not await ctx.bot.is_owner(ctx.author):
             return False
-    except:
+    except Exception:
         return False
 
     return True

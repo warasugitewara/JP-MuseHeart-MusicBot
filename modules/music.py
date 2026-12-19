@@ -279,7 +279,7 @@ class Music(commands.Cog):
             bot, guild = await check_pool_bots(inter, only_voiced=True)
         except GenericError:
             return [current[:99]]
-        except:
+        except Exception:
             bot = inter.bot
 
         try:
@@ -2072,7 +2072,7 @@ class Music(commands.Cog):
         if not inter.guild_id:
             try:
                 await check_pool_bots(inter, return_first=True)
-            except:
+            except Exception:
                 return [query] if len(query) < 100 else []
 
         try:
@@ -2251,7 +2251,7 @@ class Music(commands.Cog):
                 if not inter.response.is_done():
                     try:
                         await inter.response.defer()
-                    except:
+                    except Exception:
                         pass
                 interaction = inter
             else:
@@ -2654,7 +2654,7 @@ class Music(commands.Cog):
         try:
             await check_pool_bots(inter, only_voiced=True)
             bot = inter.music_bot
-        except:
+        except Exception:
             return
 
         try:
@@ -2722,7 +2722,7 @@ class Music(commands.Cog):
                 embed.description = "選択がタイムアウトしました！"
                 try:
                     await msg.edit(embed=embed, view=None)
-                except:
+                except Exception:
                     pass
                 return
 
@@ -3392,7 +3392,7 @@ class Music(commands.Cog):
 
                 await player.text_channel.send(embed=embed)
 
-            except:
+            except Exception:
                 pass
 
         await player.destroy_message()
@@ -4518,7 +4518,7 @@ class Music(commands.Cog):
         try:
             await check_pool_bots(inter, only_voiced=True)
             bot = inter.music_bot
-        except:
+        except Exception:
             traceback.print_exc()
             return
 
@@ -4551,7 +4551,7 @@ class Music(commands.Cog):
                 return
         except PoolException:
             pass
-        except:
+        except Exception:
             return
 
         try:
@@ -4598,7 +4598,7 @@ class Music(commands.Cog):
         try:
             await check_pool_bots(inter, only_voiced=True)
             bot = inter.music_bot
-        except:
+        except Exception:
             return
 
         if not inter.author.voice:
@@ -4811,7 +4811,7 @@ class Music(commands.Cog):
             bot = inter.music_bot
         except GenericError:
             return
-        except:
+        except Exception:
             bot = inter.bot
 
         try:
@@ -4977,7 +4977,7 @@ class Music(commands.Cog):
                         f"{self.bot.user} - {player.guild.name} [{guild_id}] - ボイスチャンネルがないためプレイヤーが終了しました")
                     try:
                         await player.destroy()
-                    except:
+                    except Exception:
                         traceback.print_exc()
                     continue
 
@@ -4986,7 +4986,7 @@ class Music(commands.Cog):
                 if not player.is_paused and not player.is_playing:
                     await player.process_next()
                 print(f"{self.bot.user} - {player.guild.name} [{guild_id}] - プレイヤーがボイスチャンネルに再接続しました")
-            except:
+            except Exception:
                 traceback.print_exc()
 
     async def is_request_channel(self, ctx: Union[disnake.ApplicationCommandInteraction, disnake.MessageInteraction, CustomContext], *,
@@ -5185,7 +5185,7 @@ class Music(commands.Cog):
 
         try:
             await command._max_concurrency.release(interaction)
-        except:
+        except Exception:
             pass
 
         try:
@@ -5306,7 +5306,7 @@ class Music(commands.Cog):
 
                 try:
                     await self.player_interaction_concurrency.acquire(interaction)
-                except:
+                except Exception:
                     raise GenericError("現在曲を処理中です...")
 
                 bot: Optional[BotCore] = None
@@ -5510,7 +5510,7 @@ class Music(commands.Cog):
                     await asyncio.sleep(5)
             try:
                 await self.player_interaction_concurrency.release(interaction)
-            except:
+            except Exception:
                 pass
             return
 
@@ -5764,7 +5764,7 @@ class Music(commands.Cog):
                 if not choices:
                     try:
                         await self.player_interaction_concurrency.release(interaction)
-                    except:
+                    except Exception:
                         pass
                     await interaction.send(
                         embed=disnake.Embed(
@@ -5798,7 +5798,7 @@ class Music(commands.Cog):
                     if not select_interaction or view.selected is False:
                         try:
                             await self.player_interaction_concurrency.release(interaction)
-                        except:
+                        except Exception:
                             pass
                         await interaction.edit_original_message(
                             embed=disnake.Embed(
@@ -5855,7 +5855,7 @@ class Music(commands.Cog):
 
                 try:
                     await self.player_interaction_concurrency.release(interaction)
-                except:
+                except Exception:
                     pass
 
                 return
@@ -5864,7 +5864,7 @@ class Music(commands.Cog):
                 if not player.current:
                     try:
                         await self.player_interaction_concurrency.release(interaction)
-                    except:
+                    except Exception:
                         pass
                     await interaction.send("**現在何も再生していません...**", ephemeral=True)
                     return
@@ -5872,7 +5872,7 @@ class Music(commands.Cog):
                 if not player.current.ytid:
                     try:
                         await self.player_interaction_concurrency.release(interaction)
-                    except:
+                    except Exception:
                         pass
                     await interaction.send("現在はYouTubeの曲のみサポートされています。", ephemeral=True)
                     return
@@ -5888,7 +5888,7 @@ class Music(commands.Cog):
                 elif not player.current.info["extra"]["lyrics"]:
                     try:
                         await self.player_interaction_concurrency.release(interaction)
-                    except:
+                    except Exception:
                         pass
                     await interaction.edit_original_message(f"**{not_found_msg}**")
                     return
@@ -5896,7 +5896,7 @@ class Music(commands.Cog):
                 if not player.current.info["extra"]["lyrics"]:
                     try:
                         await self.player_interaction_concurrency.release(interaction)
-                    except:
+                    except Exception:
                         pass
                     await interaction.edit_original_message(f"**{not_found_msg}**")
                     return
@@ -5910,7 +5910,7 @@ class Music(commands.Cog):
 
                 try:
                     await self.player_interaction_concurrency.release(interaction)
-                except:
+                except Exception:
                     pass
 
                 await interaction.edit_original_message(
@@ -5960,13 +5960,13 @@ class Music(commands.Cog):
 
             try:
                 await self.player_interaction_concurrency.release(interaction)
-            except:
+            except Exception:
                 pass
 
         except Exception as e:
             try:
                 await self.player_interaction_concurrency.release(interaction)
-            except:
+            except Exception:
                 pass
             self.bot.dispatch('interaction_player_error', interaction, e)
 
@@ -6099,7 +6099,7 @@ class Music(commands.Cog):
 
             try:
                 await message.delete(delay=delay)
-            except:
+            except Exception:
                 traceback.print_exc()
 
     @commands.Cog.listener("on_song_request")
@@ -6238,7 +6238,7 @@ class Music(commands.Cog):
 
             try:
                 await self.song_request_concurrency.acquire(message)
-            except:
+            except Exception:
 
                 await message.channel.send(
                     f"{message.author.mention} 前の曲リクエストが読み込まれるまでお待ちください...",
@@ -6281,7 +6281,7 @@ class Music(commands.Cog):
 
                     try:
                         await view.inter.response.defer()
-                    except:
+                    except Exception:
                         pass
 
                     if view.selected == "music":
@@ -6317,7 +6317,7 @@ class Music(commands.Cog):
                     await msg.edit(content=error, embed=None, view=None)
                 else:
                     await message.channel.send(error, delete_after=9)
-            except:
+            except Exception:
                 traceback.print_exc()
 
         await self.song_request_concurrency.release(message)
@@ -6390,14 +6390,14 @@ class Music(commands.Cog):
                     file=string_to_file(redact_secrets(full_error_msg, self.bot), "error_traceback_songrequest.txt")
                 )
 
-            except:
+            except Exception:
                 traceback.print_exc()
 
             await asyncio.sleep(20)
 
             try:
                 await max_concurrency.release(message)
-            except:
+            except Exception:
                 pass
 
 
@@ -6627,7 +6627,7 @@ class Music(commands.Cog):
             elif modal_message_id:
                 try:
                     player.message = await player.text_channel.fetch_message(modal_message_id)
-                except:
+                except Exception:
                     pass
 
             if not player.has_thread:
@@ -6677,7 +6677,7 @@ class Music(commands.Cog):
         if not player.message:
             try:
                 cached_message = await text_channel.fetch_message(message_id)
-            except:
+            except Exception:
                 cached_message = await send_idle_embed(message, bot=self.bot, guild_data=data)
                 data['player_controller']['message_id'] = str(cached_message.id)
                 await self.bot.update_data(message.guild.id, data, db_name=DBModel.guilds)
@@ -7520,7 +7520,7 @@ class Music(commands.Cog):
                     if before.channel.instance and member not in before.channel.members:
                         try:
                             await before.channel.instance.edit(topic="自動更新は無効です")
-                        except:
+                        except Exception:
                             traceback.print_exc()
                         player.stage_title_event = False
 

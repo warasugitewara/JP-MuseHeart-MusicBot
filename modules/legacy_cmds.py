@@ -341,7 +341,7 @@ class Owner(commands.Cog):
 
         try:
             await ctx.response.defer()
-        except:
+        except Exception:
             pass
 
         if git_clean:=args.force or not os.path.exists(os.environ["GIT_DIR"]):
@@ -349,7 +349,7 @@ class Owner(commands.Cog):
 
         try:
             await run_command("git --work-tree=. reset --hard")
-        except:
+        except Exception:
             pass
 
         if not git_clean:
@@ -372,7 +372,7 @@ class Owner(commands.Cog):
                     traceback.print_exc()
                     try:
                         await run_command("git --work-tree=. reset --hard origin/main")
-                    except:
+                    except Exception:
                         traceback.print_exc()
                         out_git += await self.cleanup_git(force=True)
 

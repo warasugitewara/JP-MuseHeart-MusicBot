@@ -434,14 +434,14 @@ class MusicSettings(commands.Cog):
                 if isinstance(inter, disnake.MessageInteraction):
                     try:
                         await inter.delete_original_message()
-                    except:
+                    except Exception:
                         pass
                 return
 
             if isinstance(inter, disnake.MessageInteraction):
                 try:
                     await inter.delete_original_message()
-                except:
+                except Exception:
                     pass
 
             update_inter(interaction, modal_inter)
@@ -489,7 +489,7 @@ class MusicSettings(commands.Cog):
                 channel_db = bot.get_channel(int(guild_data["player_controller"]["channel"])) or \
                              await bot.fetch_channel(int(guild_data["player_controller"]["channel"]))
                 original_message = await channel_db.fetch_message(int(guild_data["player_controller"]["message_id"]))
-            except:
+            except Exception:
                 pass
 
         embed_archived = disnake.Embed(
@@ -513,7 +513,7 @@ class MusicSettings(commands.Cog):
 
                 try:
                     await original_message.edit(content=None, embed=embed_archived, view=None)
-                except:
+                except Exception:
                     pass
 
                 try:
@@ -522,7 +522,7 @@ class MusicSettings(commands.Cog):
                         locked=True,
                         reason=f"プレイヤーが {inter.author} によって再設定されました。"
                     )
-                except:
+                except Exception:
                     pass
 
             else:
@@ -628,7 +628,7 @@ class MusicSettings(commands.Cog):
                 else:
                     try:
                         func = (await inter.original_message()).edit
-                    except:
+                    except Exception:
                         func = inter.message.edit
 
                 try:
@@ -736,7 +736,7 @@ class MusicSettings(commands.Cog):
 
                 try:
                     await msg_select.delete()
-                except:
+                except Exception:
                     pass
 
                 update_inter(interaction, modal_inter)
@@ -837,7 +837,7 @@ class MusicSettings(commands.Cog):
         if existing_channel:
             try:
                 await target.edit(**channel_kwargs)
-            except:
+            except Exception:
                 traceback.print_exc()
 
         channel = target
@@ -852,12 +852,12 @@ class MusicSettings(commands.Cog):
                         locked=True,
                         reason=f"プレイヤーが {inter.author} によって再設定されました。"
                     )
-                except:
+                except Exception:
                     pass
             else:
                 try:
                     await player.message.delete()
-                except:
+                except Exception:
                     pass
             if not message or message.channel.id != channel.id:
                 message = await send_idle_embed(channel, bot=bot, force=True, guild_data=guild_data)
@@ -908,7 +908,7 @@ class MusicSettings(commands.Cog):
         except (AttributeError, disnake.InteractionNotEditable):
             try:
                 await inter.response.edit_message(embed=embed, components=None)
-            except:
+            except Exception:
                 await inter.send(embed=embed, ephemeral=True)
 
     @commands.has_guild_permissions(manage_guild=True)
@@ -958,7 +958,7 @@ class MusicSettings(commands.Cog):
         try:
             channel = bot.get_channel(int(guild_data['player_controller']['channel'])) or \
                       await bot.fetch_channel(int(guild_data['player_controller']['channel']))
-        except:
+        except Exception:
             channel = None
 
         if not channel or channel.guild.id != inter.guild_id:
@@ -988,7 +988,7 @@ class MusicSettings(commands.Cog):
 
         try:
             original_message = await channel.fetch_message(int(guild_data["player_controller"]["message_id"]))
-        except:
+        except Exception:
             original_message = None
 
         guild_data["player_controller"].update({
@@ -1324,7 +1324,7 @@ class MusicSettings(commands.Cog):
 
             try:
                 await player.destroy_message()
-            except:
+            except Exception:
                 traceback.print_exc()
 
             player.skin = select_view.skin_selected
@@ -1899,7 +1899,7 @@ class RPCCog(commands.Cog):
 
                 if len(data["token"]) == 50:
                     kwargs["value"] = data["token"]
-            except:
+            except Exception:
                 pass
 
             await inter.response.send_modal(

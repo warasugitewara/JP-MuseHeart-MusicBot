@@ -48,7 +48,7 @@ class ErrorHandler(commands.Cog):
         if not isinstance(error, commands.MaxConcurrencyReached):
             try:
                 await inter.application_command._max_concurrency.release(inter)
-            except:
+            except Exception:
                 pass
 
         await self.process_interaction_error(inter=inter, error=error)
@@ -131,7 +131,7 @@ class ErrorHandler(commands.Cog):
         if resp_msg:
             try:
                 await send_message(inter, components=components, **kwargs)
-            except:
+            except Exception:
                 print(("-"*50) + f"\n{error_msg}\n" + ("-"*50))
                 traceback.print_exc()
         else:
@@ -281,7 +281,7 @@ class ErrorHandler(commands.Cog):
         try:
             if error.self_delete and ctx.channel.permissions_for(ctx.guild.me).manage_messages:
                 await ctx.message.delete()
-        except:
+        except Exception:
             pass
 
         if resp_msg:

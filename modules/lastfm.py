@@ -315,7 +315,7 @@ class LastFmCog(commands.Cog):
                         embed.set_thumbnail(url=thumb)
 
                     embeds.append(embed)
-            except:
+            except Exception:
                 traceback.print_exc()
 
 
@@ -547,7 +547,7 @@ class LastFmCog(commands.Cog):
                             query=f"{track.author} - {track.title}" if len(track.title) < 11 else track.title,
                             requester=self.bot.user.id, bot=self.bot, check_title=False
                         ))
-                    except:
+                    except Exception:
                         traceback.print_exc()
 
                     if not result:
@@ -556,7 +556,7 @@ class LastFmCog(commands.Cog):
                                 url=f"{track.author} - {track.title}" if len(track.title) < 11 else track.title,
                                 requester=self.bot.user.id, check_title=False
                             ))
-                        except:
+                        except Exception:
                             traceback.print_exc()
 
                     if not result:

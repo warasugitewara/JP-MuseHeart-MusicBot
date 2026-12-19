@@ -70,7 +70,7 @@ class PlayerSession(commands.Cog):
                 try:
                     await player.process_save_queue()
                     player_count += 1
-                except:
+                except Exception:
                     continue
 
         txt = f"現在のプレーヤー情報が正常に保存されました（{player_count}件）！" if player_count else "アクティブなプレーヤーがありません..."
@@ -87,7 +87,7 @@ class PlayerSession(commands.Cog):
 
             try:
                 await self.save_info(player)
-            except:
+            except Exception:
                 traceback.print_exc()
 
     async def save_info(self, player: LavalinkPlayer):
@@ -211,7 +211,7 @@ class PlayerSession(commands.Cog):
 
         try:
             await self.save_session(player, data=data)
-        except:
+        except Exception:
             traceback.print_exc()
 
     async def resume_players(self):
@@ -295,7 +295,7 @@ class PlayerSession(commands.Cog):
                 try:
                     player.current = await player.get_autoqueue_tracks()
                     position = 0
-                except:
+                except Exception:
                     traceback.print_exc()
 
         data = {
@@ -399,7 +399,7 @@ class PlayerSession(commands.Cog):
                     try:
                         text_channel = self.bot.get_channel(int(guild_data['player_controller']["channel"])) or await self.bot.fetch_channel(
                             int(guild_data['player_controller']["channel"]))
-                    except:
+                    except Exception:
                         pass
                     else:
                         data["message_id"] = int(guild_data['player_controller']['message_id'])
@@ -627,7 +627,7 @@ class PlayerSession(commands.Cog):
                 try:
                     await player.message.delete()
                     player.message = None
-                except:
+                except Exception:
                     pass
 
             if started:
