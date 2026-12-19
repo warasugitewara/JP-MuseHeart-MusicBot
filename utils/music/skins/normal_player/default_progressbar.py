@@ -5,10 +5,11 @@ from os.path import basename
 
 import disnake
 
-from utils.music.converters import fix_characters, time_format, music_source_image
+from utils.music.converters import fix_characters, time_format
 from utils.music.models import LavalinkPlayer
-from utils.music.skin_utils import controller_components
-from utils.others import ProgressBar
+from utils.music.skin_utils import (
+    autoplay_mode_md, controller_components, loop_mode_label, progressbar_text, set_hint_footer, set_playing_author,
+)
 
 
 class DefaultProgressbarSkin:
@@ -36,37 +37,10 @@ class DefaultProgressbarSkin:
         embed = disnake.Embed(color=player.bot.get_color(player.guild.me))
         embed_queue = None
 
-        if not player.paused:
-            embed.set_author(
-                name="再生中:",
-                icon_url=music_source_image(player.current.info["sourceName"])
-            )
-        else:
-            embed.set_author(
-                name="一時停止中:",
-                icon_url="https://cdn.discordapp.com/attachments/480195401543188483/896013933197013002/pause.png"
-            )
+        set_playing_author(embed, player)
+        set_hint_footer(embed, player)
 
-        if player.current_hint:
-            embed.set_footer(text=f"💡 ヒント: {player.current_hint}")
-        else:
-            embed.set_footer(
-                text=str(player),
-                icon_url="https://i.ibb.co/QXtk5VB/neon-circle.gif"
-            )
-
-        if player.current.is_stream:
-            duration = "```ansi\n🔴 \x1b[31;1m ライブ配信\x1b[0m```"
-        else:
-
-            progress = ProgressBar(
-                player.position,
-                player.current.duration,
-                bar_count=8
-            )
-
-            duration = f"```ansi\n\x1b[34;1m[{time_format(player.position)}] {('='*progress.start)}\x1b[0m🔴️\x1b[36;1m{'-'*progress.end} " \
-                       f"[{time_format(player.current.duration)}]\x1b[0m```\n"
+        duration = progressbar_text(player, bar_count=8)
 
         vc_txt = ""
 
@@ -76,22 +50,14 @@ class DefaultProgressbarSkin:
         if not player.current.autoplay:
             txt += f"\n> -# ✋ **⠂** <@{player.current.requester}>"
         else:
-            try:
-                mode = f" [`おすすめ`]({player.current.info['extra']['related']['uri']})"
-            except Exception:
-                mode = "`おすすめ`"
+            mode = autoplay_mode_md(player)
             txt += f"\n> -# 👍 **⠂** {mode}"
 
         if player.current.track_loops:
             txt += f"\n> -# 🔂 **⠂** `残りリピート回数: {player.current.track_loops}`"
 
         if player.loop:
-            if player.loop == 'current':
-                e = '🔂'
-                m = '現在の曲'
-            else:
-                e = '🔁'
-                m = 'キュー'
+            e, m = loop_mode_label(player)
             txt += f"\n> -# {e} **⠂** `リピート: {m}`"
 
         if player.current.album_name:

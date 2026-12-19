@@ -8,7 +8,7 @@ from typing import Optional, TYPE_CHECKING, Union
 
 import disnake
 
-from utils.music.converters import fix_characters, time_format
+from utils.music.converters import fix_characters, music_source_image, time_format
 
 if TYPE_CHECKING:
     from utils.others import CustomContext
@@ -471,3 +471,116 @@ def static_queue_embed(player: LavalinkPlayer, start_time: datetime.datetime, *,
     embed_queue.set_image(url=image_url)
 
     return embed_queue
+
+
+# ---------------------------------------------------------------------------
+# 組み込みスキン共通の「再生中の曲」表示
+#
+# 通常プレイヤーと固定プレイヤーの mini / default_progressbar スキンで
+# 同じ処理を書いていたため、ここにまとめている。
+# ---------------------------------------------------------------------------
+
+PAUSE_ICON = "https://cdn.discordapp.com/attachments/480195401543188483/896013933197013002/pause.png"
+
+
+def set_playing_author(embed: disnake.Embed, player: LavalinkPlayer) -> None:
+    """author に「再生中:」(音源のアイコン付き) か「一時停止中:」を設定する。"""
+
+    if not player.paused:
+        embed.set_author(
+            name="再生中:",
+            icon_url=music_source_image(player.current.info["sourceName"]),
+        )
+    else:
+        embed.set_author(
+            name="一時停止中:",
+            icon_url=PAUSE_ICON
+        )
+
+
+def set_hint_footer(embed: disnake.Embed, player: LavalinkPlayer) -> None:
+    """footer にヒントを出す。ヒントが無ければ str(player) (音楽サーバー名) を出す。"""
+
+    if player.current_hint:
+        embed.set_footer(text=f"💡 ヒント: {player.current_hint}")
+    else:
+        embed.set_footer(
+            text=str(player),
+            icon_url="https://i.ibb.co/QXtk5VB/neon-circle.gif"
+        )
+
+
+def autoplay_mode_md(player: LavalinkPlayer) -> str:
+    """おすすめで追加された曲の「おすすめ」表示。元の曲が分かればそのリンクを付ける。"""
+
+    try:
+        return f" [`おすすめ`]({player.current.info['extra']['related']['uri']})"
+    except Exception:
+        return "`おすすめ`"
+
+
+def loop_mode_label(player: LavalinkPlayer) -> tuple[str, str]:
+    """リピートモードの絵文字と名前。player.loop が有効なときに使う。"""
+
+    if player.loop == 'current':
+        return '🔂', '現在の曲'
+    return '🔁', 'キュー'
+
+
+def progressbar_text(player: LavalinkPlayer, bar_count: int) -> str:
+    """再生位置の進行バー (ansi のコードブロック)。配信中は「ライブ配信」を表示する。"""
+
+    from utils.others import ProgressBar
+
+    if player.current.is_stream:
+        return "```ansi\n🔴 \x1b[31;1m ライブ配信\x1b[0m```"
+
+    progress = ProgressBar(
+        player.position,
+        player.current.duration,
+        bar_count=bar_count
+    )
+
+    return f"```ansi\n\x1b[34;1m[{time_format(player.position)}] {('='*progress.start)}\x1b[0m🔴️\x1b[36;1m{'-'*progress.end} " \
+           f"[{time_format(player.current.duration)}]\x1b[0m```\n"
+
+
+def mini_player_embed(player: LavalinkPlayer, color) -> disnake.Embed:
+    """mini スキンの再生中の曲の Embed (曲名・リピート・追加した人・再生時間・アーティスト・最後の操作)。"""
+
+    embed = disnake.Embed(
+        color=color,
+        description=f"-# [`{player.current.single_title}`]({player.current.uri or player.current.search_uri})"
+    )
+
+    set_playing_author(embed, player)
+
+    if player.current.track_loops:
+        embed.description += f" `[🔂 {player.current.track_loops}]`"
+
+    elif player.loop:
+        if player.loop == 'current':
+            embed.description += ' `[🔂 現在の曲]`'
+        else:
+            embed.description += ' `[🔁 キュー]`'
+
+    if not player.current.autoplay:
+        embed.description += f" `[`<@{player.current.requester}>`]`"
+    else:
+        try:
+            embed.description += f" [`[おすすめ]`]({player.current.info['extra']['related']['uri']})"
+        except Exception:
+            embed.description += "` [おすすめ]`"
+
+    duration = "🔴 ライブ配信" if player.current.is_stream else \
+        time_format(player.current.duration)
+
+    embed.add_field(name="⏰ **⠂再生時間:**", value=f"```ansi\n\x1b[34;1m{duration}\x1b[0m\n```")
+    embed.add_field(name="💠 **⠂アップローダー/アーティスト:**",
+                    value=f"```ansi\n\x1b[34;1m{fix_characters(player.current.author, 18)}\x1b[0m\n```")
+
+    if player.command_log:
+        embed.add_field(name=f"{player.command_log_emoji} **⠂最後の操作:**",
+                        value=f"{player.command_log}", inline=False)
+
+    return embed
