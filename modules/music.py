@@ -1880,56 +1880,7 @@ class Music(commands.Cog):
 
             if tracks.tracks[0].info["sourceName"] == "youtube":
 
-                try:
-                    q = f"https://www.youtube.com/playlist?list={query.split('&list=')[1]}"
-                except Exception:
-                    q = query
-
-                if not await bot.is_owner(inter.author):
-                    try:
-                        async with bot.session.get((oembed_url:=f"https://www.youtube.com/oembed?url={q}")) as r:
-                            try:
-                                playlist_data = await r.json()
-                            except:
-                                raise Exception(f"{r.status} | {await r.text()}")
-                            else:
-                                tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnail_url"]
-                    except Exception as e:
-                        print(f"プレイリストのアートワークの取得に失敗しました (oembed): {oembed_url} | {repr(e)}")
-
-                else:
-
-                    try:
-                        with YoutubeDL(
-                            {
-                                'extract_flat': True,
-                                'quiet': True,
-                                'no_warnings': True,
-                                'lazy_playlist': True,
-                                'simulate': True,
-                                'playlistend': 0,
-                                'cachedir': "./.ytdl_cache",
-                                'allowed_extractors': [
-                                    r'.*youtube.*',
-                                ],
-                                'extractor_args': {
-                                    'youtubetab': {
-                                        "skip": ["webpage"]
-                                    }
-                                }
-                            }
-                        ) as ydl:
-                            playlist_data = await bot.loop.run_in_executor(None, lambda: ydl.extract_info(q, download=False))
-
-                        async with bot.session.get(playlist_data["thumbnails"][0]['url']) as response:
-                            if response.status != 200:
-                                response.raise_for_status()
-
-                            image_file = disnake.File(fp=BytesIO(await response.read()), filename=f'{playlist_data["id"]}.jpg')
-
-                        tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnails"][0]['url']
-                    except Exception as e:
-                        print(f"プレイリストのアートワークの取得に失敗しました: {q} | {repr(e)}")
+                image_file = await self._fetch_youtube_playlist_artwork(inter=inter, bot=bot, query=query, tracks=tracks)
 
             loadtype = "playlist"
 
@@ -1993,6 +1944,65 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _fetch_youtube_playlist_artwork(self, inter, bot: BotCore, query: str, tracks):
+        """play() 用: YouTube プレイリストのアートワークを取得して tracks に設定する。
+
+        Bot のオーナーの場合は画像ファイルも取得して返す (取得できなかった場合は None)。
+        """
+        image_file = None
+        try:
+            q = f"https://www.youtube.com/playlist?list={query.split('&list=')[1]}"
+        except Exception:
+            q = query
+
+        if not await bot.is_owner(inter.author):
+            try:
+                async with bot.session.get((oembed_url:=f"https://www.youtube.com/oembed?url={q}")) as r:
+                    try:
+                        playlist_data = await r.json()
+                    except:
+                        raise Exception(f"{r.status} | {await r.text()}")
+                    else:
+                        tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnail_url"]
+            except Exception as e:
+                print(f"プレイリストのアートワークの取得に失敗しました (oembed): {oembed_url} | {repr(e)}")
+
+        else:
+
+            try:
+                with YoutubeDL(
+                    {
+                        'extract_flat': True,
+                        'quiet': True,
+                        'no_warnings': True,
+                        'lazy_playlist': True,
+                        'simulate': True,
+                        'playlistend': 0,
+                        'cachedir': "./.ytdl_cache",
+                        'allowed_extractors': [
+                            r'.*youtube.*',
+                        ],
+                        'extractor_args': {
+                            'youtubetab': {
+                                "skip": ["webpage"]
+                            }
+                        }
+                    }
+                ) as ydl:
+                    playlist_data = await bot.loop.run_in_executor(None, lambda: ydl.extract_info(q, download=False))
+
+                async with bot.session.get(playlist_data["thumbnails"][0]['url']) as response:
+                    if response.status != 200:
+                        response.raise_for_status()
+
+                    image_file = disnake.File(fp=BytesIO(await response.read()), filename=f'{playlist_data["id"]}.jpg')
+
+                tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnails"][0]['url']
+            except Exception as e:
+                print(f"プレイリストのアートワークの取得に失敗しました: {q} | {repr(e)}")
+
+        return image_file
 
     async def _load_saved_queue(self, inter, bot: BotCore, guild: disnake.Guild):
         """play() 用: /save_queue で保存したキューを読み込み、(曲リスト, ノード) を返す。"""
