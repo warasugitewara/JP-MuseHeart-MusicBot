@@ -1043,99 +1043,12 @@ class Music(commands.Cog):
 
             if not queue_loaded and len(tracks) > 1 and manual_selection:
 
-                embed.description = "**以下から希望の曲を選択してください:**"
-
-                try:
-                    func = inter.edit_original_message
-                except AttributeError:
-                    func = inter.send
-
-                try:
-                    add_id = f"_{inter.id}"
-                except AttributeError:
-                    add_id = ""
-
-                tracks = tracks[:25]
-
-                msg = await func(
-                    embed=embed,
-                    components=[
-                        disnake.ui.Select(
-                            placeholder='検索結果:',
-                            custom_id=f"track_selection{add_id}",
-                            min_values=1,
-                            max_values=len(tracks),
-
-                            options=[
-                                disnake.SelectOption(
-                                    label=f"{n+1}. {t.title[:96]}",
-                                    value=f"track_select_{n}",
-                                    description=f"{t.author[:70]} [{time_format(t.duration)}]")
-                                for n, t in enumerate(tracks)
-                            ]
-                        )
-                    ]
+                selected = await self._select_search_tracks(
+                    inter=inter, msg=msg, embed=embed, tracks=tracks, reg_query=reg_query
                 )
-
-                def check_song_selection(i: Union[CustomContext, disnake.MessageInteraction]):
-
-                    try:
-                        return i.data.custom_id == f"track_selection_{inter.id}" and i.author == inter.author
-                    except AttributeError:
-                        return i.author == inter.author and i.message.id == msg.id
-
-                try:
-                    select_interaction: disnake.MessageInteraction = await self.bot.wait_for(
-                        "dropdown",
-                        timeout=45,
-                        check=check_song_selection
-                    )
-                except asyncio.TimeoutError:
-                    try:
-                        func = inter.edit_original_message
-                    except AttributeError:
-                        func = msg.edit
-                    try:
-                        await func(embed=disnake.Embed(color=disnake.Colour.red(), description="**タイムアウトしました！**"), view=None)
-                    except disnake.NotFound:
-                        pass
+                if selected is None:
                     return
-
-                update_inter(inter, select_interaction)
-
-                if len(select_interaction.data.values) > 1:
-
-                    indexes = set(int(v[13:]) for v in select_interaction.data.values)
-
-                    selected_tracks = []
-
-                    for i in indexes:
-                        for n, t in enumerate(tracks):
-                            if i == n:
-                                selected_tracks.append(t)
-                                break
-
-                    tracks = selected_tracks
-
-                else:
-
-                    tracks = tracks[int(select_interaction.data.values[0][13:])]
-
-                if isinstance(inter, CustomContext):
-                    inter.message = msg
-
-                if reg_query is not None:
-                    try:
-                        reg_query = {"name": tracks.title, "url": tracks.uri}
-                    except AttributeError:
-                        reg_query = {"name": tracks[0].title, "url": tracks[0].uri}
-
-                    if not reg_query["url"]:
-                        reg_query = None
-
-                await select_interaction.response.defer()
-
-                inter = select_interaction
+                tracks, inter, msg, reg_query = selected
 
             elif not queue_loaded:
 
@@ -1344,6 +1257,108 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _select_search_tracks(self, inter, msg, embed: disnake.Embed, tracks: list, reg_query):
+        """play() 用: 検索結果から追加する曲をユーザーに選ばせる (複数選択可)。
+
+        タイムアウト時は None を返す (play() はそのまま終了する)。
+        それ以外は (tracks, inter, msg, reg_query) を返す。1曲だけ選ばれた場合 tracks はリストではなく曲そのもの。
+        """
+        embed.description = "**以下から希望の曲を選択してください:**"
+
+        try:
+            func = inter.edit_original_message
+        except AttributeError:
+            func = inter.send
+
+        try:
+            add_id = f"_{inter.id}"
+        except AttributeError:
+            add_id = ""
+
+        tracks = tracks[:25]
+
+        msg = await func(
+            embed=embed,
+            components=[
+                disnake.ui.Select(
+                    placeholder='検索結果:',
+                    custom_id=f"track_selection{add_id}",
+                    min_values=1,
+                    max_values=len(tracks),
+
+                    options=[
+                        disnake.SelectOption(
+                            label=f"{n+1}. {t.title[:96]}",
+                            value=f"track_select_{n}",
+                            description=f"{t.author[:70]} [{time_format(t.duration)}]")
+                        for n, t in enumerate(tracks)
+                    ]
+                )
+            ]
+        )
+
+        def check_song_selection(i: Union[CustomContext, disnake.MessageInteraction]):
+
+            try:
+                return i.data.custom_id == f"track_selection_{inter.id}" and i.author == inter.author
+            except AttributeError:
+                return i.author == inter.author and i.message.id == msg.id
+
+        try:
+            select_interaction: disnake.MessageInteraction = await self.bot.wait_for(
+                "dropdown",
+                timeout=45,
+                check=check_song_selection
+            )
+        except asyncio.TimeoutError:
+            try:
+                func = inter.edit_original_message
+            except AttributeError:
+                func = msg.edit
+            try:
+                await func(embed=disnake.Embed(color=disnake.Colour.red(), description="**タイムアウトしました！**"), view=None)
+            except disnake.NotFound:
+                pass
+            return
+
+        update_inter(inter, select_interaction)
+
+        if len(select_interaction.data.values) > 1:
+
+            indexes = set(int(v[13:]) for v in select_interaction.data.values)
+
+            selected_tracks = []
+
+            for i in indexes:
+                for n, t in enumerate(tracks):
+                    if i == n:
+                        selected_tracks.append(t)
+                        break
+
+            tracks = selected_tracks
+
+        else:
+
+            tracks = tracks[int(select_interaction.data.values[0][13:])]
+
+        if isinstance(inter, CustomContext):
+            inter.message = msg
+
+        if reg_query is not None:
+            try:
+                reg_query = {"name": tracks.title, "url": tracks.uri}
+            except AttributeError:
+                reg_query = {"name": tracks[0].title, "url": tracks[0].uri}
+
+            if not reg_query["url"]:
+                reg_query = None
+
+        await select_interaction.response.defer()
+
+        inter = select_interaction
+
+        return tracks, inter, msg, reg_query
 
     async def _resolve_query_source(
             self, inter, bot: BotCore, guild: disnake.Guild, msg, query: str, source, manual_selection: bool,
