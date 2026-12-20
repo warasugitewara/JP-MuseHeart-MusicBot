@@ -1715,34 +1715,14 @@ class Music(commands.Cog):
                 elif url_check:=URL_REG.match(original_query.strip("<>")):
                     track_url = url_check.group()
 
-            if not author.voice:
-                raise NoVoice()
-
-            if inter.author.id not in voice_channel.voice_states and bot.user.id not in voice_channel.voice_states:
-
-                if not (free_bots := await self.check_available_bot(inter=inter, guild=guild, bot=bot, message=msg)):
-                    return
-
-                if free_bots[0] != bot:
-                    try:
-                        voice_channel = bot.get_channel(author.voice.channel.id)
-                    except AttributeError:
-                        raise NoVoice()
-                    bot = free_bots.pop(0)
-                    channel = bot.get_channel(channel.id)
-                    guild = bot.get_guild(guild.id)
-                    guild_data = await bot.get_data(guild.id, db_name=DBModel.guilds)
-                    node = None
-
-            await check_player_perm(inter=inter, bot=bot, channel=channel, guild_data=guild_data)
-
-            try:
-                player = bot.music.players[guild.id]
-            except KeyError:
-                player = await self.create_player(
-                    inter=inter, bot=bot, guild=guild, guild_data=guild_data, channel=channel,
-                    message_inter=message_inter, node=node, modal_message_id=modal_message_id
-                )
+            prepared = await self._prepare_player_for_enqueue(
+                inter=inter, bot=bot, author=author, guild=guild, guild_data=guild_data, channel=channel,
+                voice_channel=voice_channel, node=node, msg=msg, message_inter=message_inter,
+                modal_message_id=modal_message_id
+            )
+            if prepared is None:
+                return
+            bot, channel, guild, guild_data, node, voice_channel, player = prepared
 
             if not isinstance(tracks, list):
 
@@ -1832,34 +1812,14 @@ class Music(commands.Cog):
 
         else:
 
-            if not author.voice:
-                raise NoVoice()
-
-            if inter.author.id not in voice_channel.voice_states and bot.user.id not in voice_channel.voice_states:
-
-                if not (free_bots := await self.check_available_bot(inter=inter, guild=guild, bot=bot, message=msg)):
-                    return
-
-                if free_bots[0] != bot:
-                    try:
-                        voice_channel = bot.get_channel(author.voice.channel.id)
-                    except AttributeError:
-                        raise NoVoice()
-                    bot = free_bots.pop(0)
-                    channel = bot.get_channel(channel.id)
-                    guild = bot.get_guild(guild.id)
-                    guild_data = await bot.get_data(guild.id, db_name=DBModel.guilds)
-                    node = None
-
-            await check_player_perm(inter=inter, bot=bot, channel=channel, guild_data=guild_data)
-
-            try:
-                player = bot.music.players[guild.id]
-            except KeyError:
-                player = await self.create_player(
-                    inter=inter, bot=bot, guild=guild, guild_data=guild_data, channel=channel,
-                    message_inter=message_inter, node=node, modal_message_id=modal_message_id
-                )
+            prepared = await self._prepare_player_for_enqueue(
+                inter=inter, bot=bot, author=author, guild=guild, guild_data=guild_data, channel=channel,
+                voice_channel=voice_channel, node=node, msg=msg, message_inter=message_inter,
+                modal_message_id=modal_message_id
+            )
+            if prepared is None:
+                return
+            bot, channel, guild, guild_data, node, voice_channel, player = prepared
 
             if options == "shuffle":
                 shuffle(tracks.tracks)
@@ -1944,6 +1904,46 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _prepare_player_for_enqueue(
+            self, inter, bot: BotCore, author: disnake.Member, guild, guild_data: dict, channel,
+            voice_channel, node, msg, message_inter, modal_message_id
+    ):
+        """play() 用: 曲を追加する前に使用する Bot を決め、プレイヤーを取得 (無ければ作成) する。
+
+        利用可能な Bot が無い場合は None を返す (play() はそのまま終了する)。
+        それ以外は (bot, channel, guild, guild_data, node, voice_channel, player) を返す。
+        """
+        if not author.voice:
+            raise NoVoice()
+
+        if inter.author.id not in voice_channel.voice_states and bot.user.id not in voice_channel.voice_states:
+
+            if not (free_bots := await self.check_available_bot(inter=inter, guild=guild, bot=bot, message=msg)):
+                return
+
+            if free_bots[0] != bot:
+                try:
+                    voice_channel = bot.get_channel(author.voice.channel.id)
+                except AttributeError:
+                    raise NoVoice()
+                bot = free_bots.pop(0)
+                channel = bot.get_channel(channel.id)
+                guild = bot.get_guild(guild.id)
+                guild_data = await bot.get_data(guild.id, db_name=DBModel.guilds)
+                node = None
+
+        await check_player_perm(inter=inter, bot=bot, channel=channel, guild_data=guild_data)
+
+        try:
+            player = bot.music.players[guild.id]
+        except KeyError:
+            player = await self.create_player(
+                inter=inter, bot=bot, guild=guild, guild_data=guild_data, channel=channel,
+                message_inter=message_inter, node=node, modal_message_id=modal_message_id
+            )
+
+        return bot, channel, guild, guild_data, node, voice_channel, player
 
     async def _fetch_youtube_playlist_artwork(self, inter, bot: BotCore, query: str, tracks):
         """play() 用: YouTube プレイリストのアートワークを取得して tracks に設定する。
