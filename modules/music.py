@@ -694,7 +694,7 @@ class Music(commands.Cog):
             except asyncio.TimeoutError:
                 try:
                     func = msg.edit
-                except:
+                except Exception:
                     func = inter.edit_original_message
                 await func(
                     embed=disnake.Embed(
@@ -1233,7 +1233,7 @@ class Music(commands.Cog):
                             func = inter.edit_original_message
                         try:
                             await func(embed=disnake.Embed(description="### タイムアウトしました...", color=self.bot.get_color(guild.me)), view=None)
-                        except:
+                        except Exception:
                             traceback.print_exc()
                         return
 
@@ -1455,7 +1455,7 @@ class Music(commands.Cog):
 
                     try:
                         await func(embed=embed, components=song_request_buttons)
-                    except:
+                    except Exception:
                         traceback.print_exc()
                     return
 
@@ -1551,7 +1551,7 @@ class Music(commands.Cog):
 
                 try:
                     await inter.response.defer(ephemeral=True)
-                except:
+                except Exception:
                     pass
 
                 cache_key = f"partial:spotify:{url_type}:{user_id}"
@@ -1569,7 +1569,7 @@ class Music(commands.Cog):
 
                 try:
                     await inter.response.defer(ephemeral=True)
-                except:
+                except Exception:
                     pass
 
                 cache_key = f"partial:deezer:{url_type}:{user_id}"
@@ -1590,7 +1590,7 @@ class Music(commands.Cog):
 
             try:
                 await inter.response.defer(ephemeral=True)
-            except:
+            except Exception:
                 pass
 
             if not (info := self.bot.pool.integration_cache.get(query)):
@@ -1694,7 +1694,7 @@ class Music(commands.Cog):
 
                     try:
                         await func(embed=embed,components=song_request_buttons)
-                    except:
+                    except Exception:
                         traceback.print_exc()
                     return
 
@@ -2086,7 +2086,7 @@ class Music(commands.Cog):
                 async with bot.session.get((oembed_url:=f"https://www.youtube.com/oembed?url={q}")) as r:
                     try:
                         playlist_data = await r.json()
-                    except:
+                    except Exception:
                         raise Exception(f"{r.status} | {await r.text()}")
                     else:
                         tracks.data["playlistInfo"]["thumb"] = playlist_data["thumbnail_url"]
