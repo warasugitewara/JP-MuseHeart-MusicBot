@@ -712,89 +712,13 @@ class Music(commands.Cog):
                 raise GenericError(f"**チャンネル <#{inter.channel.id}> が見つかりません（または削除されました）。**")
             await check_pool_bots(inter, check_player=False, bypass_prefix=True)"""
 
-        if guild.me.voice and bot.user.id not in author.voice.channel.voice_states:
-
-            if str(inter.channel.id) == guild_data['player_controller']['channel']:
-
-                try:
-                    if inter.author.id not in bot.music.players[guild.id].last_channel.voice_states:
-                        raise DiffVoiceChannel()
-                except (KeyError, AttributeError):
-                    pass
-
-            else:
-
-                free_bots = await self.check_available_bot(inter=inter, guild=guild, bot=bot, message=msg)
-
-                if len(free_bots) > 1 and manual_bot_choice == "yes":
-
-                    v = SelectBotVoice(inter, guild, free_bots)
-
-                    try:
-                        func = msg.edit
-                    except AttributeError:
-                        try:
-                            func = inter.edit_original_message
-                        except AttributeError:
-                            func = inter.send
-
-                    newmsg = await func(
-                        embed=disnake.Embed(
-                            description=f"**{author.voice.channel.mention} で使用するボットを選択してください**",
-                            color=self.bot.get_color(guild.me)), view=v
-                    )
-                    await v.wait()
-
-                    if newmsg:
-                        msg = newmsg
-
-                    if v.status is None:
-                        try:
-                            func = msg.edit
-                        except AttributeError:
-                            func = inter.edit_original_message
-                        try:
-                            await func(embed=disnake.Embed(description="### タイムアウトしました...", color=self.bot.get_color(guild.me)), view=None)
-                        except:
-                            traceback.print_exc()
-                        return
-
-                    if v.status is False:
-                        try:
-                            func = msg.edit
-                        except AttributeError:
-                            func = inter.edit_original_message
-                        await func(embed=disnake.Embed(description="### 操作がキャンセルされました。",
-                                                       color=self.bot.get_color(guild.me)), view=None)
-                        return
-
-                    if not author.voice:
-                        try:
-                            func = msg.edit
-                        except AttributeError:
-                            func = inter.edit_original_message
-                        await func(embed=disnake.Embed(description="### ボイスチャンネルに接続していません...",
-                                                       color=self.bot.get_color(guild.me)), view=None)
-                        return
-
-                    update_inter(inter, v.inter)
-
-                    current_bot = v.bot
-                    inter = v.inter
-                    guild = v.guild
-
-                    await inter.response.defer()
-
-                else:
-                    try:
-                        current_bot = free_bots.pop(0)
-                    except Exception:
-                        return
-
-                if bot != current_bot:
-                    guild_data = await current_bot.get_data(guild.id, db_name=DBModel.guilds)
-
-                bot = current_bot
+        selected = await self._select_play_bot(
+            inter=inter, bot=bot, guild=guild, author=author, guild_data=guild_data, msg=msg,
+            manual_bot_choice=manual_bot_choice
+        )
+        if selected is None:
+            return
+        inter, bot, guild, guild_data, msg = selected
 
         channel = bot.get_channel(inter.channel.id)
 
@@ -1257,6 +1181,100 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _select_play_bot(
+            self, inter, bot: BotCore, guild, author: disnake.Member, guild_data: dict, msg, manual_bot_choice: str
+    ):
+        """play() 用: 既に別の VC で使用中の場合に、使用する Bot を決める (select_bot 指定時はユーザーに選ばせる)。
+
+        タイムアウト・キャンセル・利用可能な Bot が無い場合は None を返す (play() はそのまま終了する)。
+        それ以外は (inter, bot, guild, guild_data, msg) を返す。
+        """
+        if guild.me.voice and bot.user.id not in author.voice.channel.voice_states:
+
+            if str(inter.channel.id) == guild_data['player_controller']['channel']:
+
+                try:
+                    if inter.author.id not in bot.music.players[guild.id].last_channel.voice_states:
+                        raise DiffVoiceChannel()
+                except (KeyError, AttributeError):
+                    pass
+
+            else:
+
+                free_bots = await self.check_available_bot(inter=inter, guild=guild, bot=bot, message=msg)
+
+                if len(free_bots) > 1 and manual_bot_choice == "yes":
+
+                    v = SelectBotVoice(inter, guild, free_bots)
+
+                    try:
+                        func = msg.edit
+                    except AttributeError:
+                        try:
+                            func = inter.edit_original_message
+                        except AttributeError:
+                            func = inter.send
+
+                    newmsg = await func(
+                        embed=disnake.Embed(
+                            description=f"**{author.voice.channel.mention} で使用するボットを選択してください**",
+                            color=self.bot.get_color(guild.me)), view=v
+                    )
+                    await v.wait()
+
+                    if newmsg:
+                        msg = newmsg
+
+                    if v.status is None:
+                        try:
+                            func = msg.edit
+                        except AttributeError:
+                            func = inter.edit_original_message
+                        try:
+                            await func(embed=disnake.Embed(description="### タイムアウトしました...", color=self.bot.get_color(guild.me)), view=None)
+                        except:
+                            traceback.print_exc()
+                        return
+
+                    if v.status is False:
+                        try:
+                            func = msg.edit
+                        except AttributeError:
+                            func = inter.edit_original_message
+                        await func(embed=disnake.Embed(description="### 操作がキャンセルされました。",
+                                                       color=self.bot.get_color(guild.me)), view=None)
+                        return
+
+                    if not author.voice:
+                        try:
+                            func = msg.edit
+                        except AttributeError:
+                            func = inter.edit_original_message
+                        await func(embed=disnake.Embed(description="### ボイスチャンネルに接続していません...",
+                                                       color=self.bot.get_color(guild.me)), view=None)
+                        return
+
+                    update_inter(inter, v.inter)
+
+                    current_bot = v.bot
+                    inter = v.inter
+                    guild = v.guild
+
+                    await inter.response.defer()
+
+                else:
+                    try:
+                        current_bot = free_bots.pop(0)
+                    except Exception:
+                        return
+
+                if bot != current_bot:
+                    guild_data = await current_bot.get_data(guild.id, db_name=DBModel.guilds)
+
+                bot = current_bot
+
+        return inter, bot, guild, guild_data, msg
 
     async def _select_search_tracks(self, inter, msg, embed: disnake.Embed, tracks: list, reg_query):
         """play() 用: 検索結果から追加する曲をユーザーに選ばせる (複数選択可)。
