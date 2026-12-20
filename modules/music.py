@@ -1025,177 +1025,21 @@ class Music(commands.Cog):
             query = select_interaction.data.values[0]
             await inter.response.defer()
 
-        fav_opts = []
-
-        menu = None
         selected_title = ""
 
-        if query.startswith(">> [💠 連携 💠] <<"):
-            query = ""
-            menu = "integrations"
-            for k, v in user_data["integration_links"].items():
-
-                update = False
-
-                if not isinstance(v, dict):
-                    v = {"url": v, "avatar": None}
-                    user_data["integration_links"][k] = v
-                    update = True
-
-                if update:
-                    await self.bot.update_global_data(inter.author.id, user_data, db_name=DBModel.users)
-
-                emoji, platform = music_source_emoji_url(v["url"])
-
-                fav_opts.append({"url": v["url"], "option": disnake.SelectOption(label=fix_characters(k[6:], 45), value=f"> itg: {k}", description=f"[💠 連携 💠] -> {platform}", emoji=emoji)})
-
-        elif query.startswith(">> [⭐ お気に入り ⭐] <<"):
-            query = ""
-            menu = "favs"
-            for k, v in user_data["fav_links"].items():
-                emoji, platform = music_source_emoji_url(v)
-                fav_opts.append({"url": v, "option": disnake.SelectOption(label=fix_characters(k, 45), value=f"> fav: {k}", description=f"[⭐ お気に入り ⭐] -> {platform}", emoji=emoji)})
-
-        elif query.startswith(">> [📑 最近の曲 📑] <<"):
-
-            if not user_data["last_tracks"]:
-                raise GenericError("**履歴に曲が登録されていません...**\n"
-                                   "検索やリンクで曲を追加すると表示されるようになります。")
-
-            query = ""
-            menu = "latest"
-            for i, d in enumerate(user_data["last_tracks"]):
-                fav_opts.append({"url": d["url"], "option": disnake.SelectOption(label=d["name"], value=f"> lst: {i}",
-                                                                                 description="[📑 最近の曲 📑]",
-                                                     emoji=music_source_emoji_url(d["url"])[0])})
-
-        elif query.startswith(">> [📌 サーバーのお気に入り 📌] <<"):
-
-            if not guild_data:
-                guild_data = await bot.get_data(guild.id, db_name=DBModel.guilds)
-
-            if not guild_data["player_controller"]["fav_links"]:
-                raise GenericError("**サーバーには固定リンク/お気に入りがありません。**")
-
-            menu = "guild_favs"
-            
-            for name, v in guild_data["player_controller"]["fav_links"].items():
-                fav_opts.append({"url": v["url"], "option": disnake.SelectOption(label=fix_characters(name, 45), value=f"> pin: {name}", description="[📌 サーバーのお気に入り 📌]", emoji=music_source_emoji_url(v['url'])[0])})
-
-            is_pin = False
+        query, menu, fav_opts, guild_data, is_pin = await self._build_fav_menu_options(
+            inter=inter, bot=bot, guild=guild, guild_data=guild_data, user_data=user_data, query=query, is_pin=is_pin
+        )
 
         if fav_opts:
 
-            if len(fav_opts) == 1:
-                query = list(fav_opts)[0]["option"].value
-
-            else:
-
-                check_url = (lambda i: f"{i}/playlists" if (".spotify." in i or '.deezer.' in i) else i)
-
-                embed = disnake.Embed(
-                    color=self.bot.get_color(guild.me),
-                    description="\n".join(f"{get_source_emoji_cfg(bot, i['url']) or ''} [`{fix_characters(i['option'].label, 45)}`]({check_url(i['url'])})" for i in fav_opts)
-                )
-
-                if menu == "favs":
-                    embed.description = '### `[⭐] ⠂お気に入り ⠂[⭐]`\n' \
-                                        '`お気に入りリストに追加した曲やプレイリストを再生します。`\n' \
-                                        f'-# お気に入りはコマンド {fav_slashcmd} で管理できます。\n\n' \
-                                         f'{embed.description}\n\n**以下からお気に入りを選択してください:**'
-
-                elif menu == "integrations":
-                    embed.description = '### `[💠] ⠂連携 ⠂[💠]`\n' \
-                                        '`連携リストからYouTubeチャンネル（または音楽プラットフォームのユーザープロフィール）の公開プレイリストを再生します。`\n' \
-                                        f'-# 連携を管理するには、コマンド {fav_slashcmd} を使用して「連携」オプションを選択してください。\n\n' \
-                                         f'{embed.description}\n\n**以下から連携を選択してください:**'
-
-                elif menu == "guild_favs":
-                    embed.description = f'### `[📌] ⠂サーバーのお気に入り ⠂[📌]\n' \
-                                        '`サーバーのお気に入りを使用します（サーバースタッフが追加）。`\n\n'\
-                                         f'{embed.description}\n\n**以下からお気に入りを選択してください:**'
-
-                elif menu == "latest":
-                    embed.description = f'### 📑 ⠂最近の曲/プレイリストを再生:\n{embed.description}\n\n**以下から項目を選択してください:**'
-
-                embed.description += f'\n-# 注意: 以下のオプションを選択しない場合、このリクエストは <t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=75)).timestamp())}:R> に自動的にキャンセルされます。'
-
-                try:
-                    if bot.user.id != self.bot.user.id:
-                        embed.set_footer(text=f"選択されたBot: {bot.user.display_name}", icon_url=bot.user.display_avatar.url)
-                except AttributeError:
-                    pass
-
-                kwargs = {
-                    "content": "",
-                    "embed": embed
-                }
-
-                try:
-                    if inter.message.author.bot:
-                        kwargs["content"] = inter.author.mention
-                except AttributeError:
-                    pass
-
-                view = SelectInteraction(
-                    user=inter.author,  timeout=75, opts=[i["option"] for i in fav_opts]
-                )
-
-                if isinstance(inter, disnake.MessageInteraction) and not inter.response.is_done():
-                    await inter.response.defer(ephemeral=ephemeral)
-
-                try:
-                    func = msg.edit
-                except AttributeError:
-                    try:
-                        if inter.response.is_done():
-                            func = inter.edit_original_message
-                        else:
-                            func = inter.response.send_message
-                            kwargs["ephemeral"] = ephemeral
-                    except AttributeError:
-                        kwargs["ephemeral"] = ephemeral
-                        try:
-                            func = inter.followup.send
-                        except AttributeError:
-                            func = inter.send
-
-                msg = await func(view=view, **kwargs)
-
-                await view.wait()
-
-                select_interaction = view.inter
-
-                if not select_interaction or view.selected is False:
-
-                    embed.description = "\n".join(embed.description.split("\n")[:-3])
-                    embed.set_footer(text="⚠️ タイムアウトしました！" if not view.selected is False else "⚠️ ユーザーによりキャンセルされました。")
-
-                    try:
-                        await msg.edit(embed=embed, components=song_request_buttons)
-                    except AttributeError:
-                        try:
-                            await select_interaction.response.edit_message(embed=embed, components=song_request_buttons)
-                        except AttributeError:
-                            traceback.print_exc()
-                    return
-
-                if select_interaction.data.values[0] == "cancel":
-                    embed.description = "\n".join(embed.description.split("\n")[:-3])
-                    embed.set_footer(text="⚠️ 選択がキャンセルされました！")
-                    await msg.edit(embed=embed, components=None)
-                    return
-
-                try:
-                    inter.store_message = msg
-                except AttributeError:
-                    pass
-
-                inter.token = select_interaction.token
-                inter.id = select_interaction.id
-                inter.response = select_interaction.response
-                query = select_interaction.data.values[0]
-                selected_title = ":".join(query.split(":")[2:])
+            selected = await self._select_fav_menu_option(
+                inter=inter, bot=bot, guild=guild, msg=msg, query=query, selected_title=selected_title,
+                fav_opts=fav_opts, menu=menu, ephemeral=ephemeral, fav_slashcmd=fav_slashcmd
+            )
+            if selected is None:
+                return
+            query, msg, selected_title = selected
 
         elif not query:
             raise EmptyFavIntegration()
@@ -1904,6 +1748,194 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _build_fav_menu_options(
+            self, inter, bot: BotCore, guild: disnake.Guild, guild_data: dict, user_data: dict, query: str, is_pin
+    ):
+        """play() 用: 「>> [💠 連携 💠] <<」等の特別書式のクエリから選択肢の一覧を組み立てる。
+
+        (query, menu, fav_opts, guild_data, is_pin) を返す。特別書式でない場合 fav_opts は空。
+        """
+        fav_opts = []
+
+        menu = None
+        if query.startswith(">> [💠 連携 💠] <<"):
+            query = ""
+            menu = "integrations"
+            for k, v in user_data["integration_links"].items():
+
+                update = False
+
+                if not isinstance(v, dict):
+                    v = {"url": v, "avatar": None}
+                    user_data["integration_links"][k] = v
+                    update = True
+
+                if update:
+                    await self.bot.update_global_data(inter.author.id, user_data, db_name=DBModel.users)
+
+                emoji, platform = music_source_emoji_url(v["url"])
+
+                fav_opts.append({"url": v["url"], "option": disnake.SelectOption(label=fix_characters(k[6:], 45), value=f"> itg: {k}", description=f"[💠 連携 💠] -> {platform}", emoji=emoji)})
+
+        elif query.startswith(">> [⭐ お気に入り ⭐] <<"):
+            query = ""
+            menu = "favs"
+            for k, v in user_data["fav_links"].items():
+                emoji, platform = music_source_emoji_url(v)
+                fav_opts.append({"url": v, "option": disnake.SelectOption(label=fix_characters(k, 45), value=f"> fav: {k}", description=f"[⭐ お気に入り ⭐] -> {platform}", emoji=emoji)})
+
+        elif query.startswith(">> [📑 最近の曲 📑] <<"):
+
+            if not user_data["last_tracks"]:
+                raise GenericError("**履歴に曲が登録されていません...**\n"
+                                   "検索やリンクで曲を追加すると表示されるようになります。")
+
+            query = ""
+            menu = "latest"
+            for i, d in enumerate(user_data["last_tracks"]):
+                fav_opts.append({"url": d["url"], "option": disnake.SelectOption(label=d["name"], value=f"> lst: {i}",
+                                                                                 description="[📑 最近の曲 📑]",
+                                                     emoji=music_source_emoji_url(d["url"])[0])})
+
+        elif query.startswith(">> [📌 サーバーのお気に入り 📌] <<"):
+
+            if not guild_data:
+                guild_data = await bot.get_data(guild.id, db_name=DBModel.guilds)
+
+            if not guild_data["player_controller"]["fav_links"]:
+                raise GenericError("**サーバーには固定リンク/お気に入りがありません。**")
+
+            menu = "guild_favs"
+
+            for name, v in guild_data["player_controller"]["fav_links"].items():
+                fav_opts.append({"url": v["url"], "option": disnake.SelectOption(label=fix_characters(name, 45), value=f"> pin: {name}", description="[📌 サーバーのお気に入り 📌]", emoji=music_source_emoji_url(v['url'])[0])})
+
+            is_pin = False
+
+        return query, menu, fav_opts, guild_data, is_pin
+
+    async def _select_fav_menu_option(
+            self, inter, bot: BotCore, guild: disnake.Guild, msg, query: str, selected_title: str,
+            fav_opts: list, menu: Optional[str], ephemeral, fav_slashcmd: str
+    ):
+        """play() 用: お気に入り/連携/最近の曲/サーバーのお気に入りの一覧からユーザーに1つ選ばせる。
+
+        タイムアウト・キャンセル時は None を返す (play() はそのまま終了する)。
+        それ以外は (query, msg, selected_title) を返す。
+        """
+        if len(fav_opts) == 1:
+            query = list(fav_opts)[0]["option"].value
+
+        else:
+
+            check_url = (lambda i: f"{i}/playlists" if (".spotify." in i or '.deezer.' in i) else i)
+
+            embed = disnake.Embed(
+                color=self.bot.get_color(guild.me),
+                description="\n".join(f"{get_source_emoji_cfg(bot, i['url']) or ''} [`{fix_characters(i['option'].label, 45)}`]({check_url(i['url'])})" for i in fav_opts)
+            )
+
+            if menu == "favs":
+                embed.description = '### `[⭐] ⠂お気に入り ⠂[⭐]`\n' \
+                                    '`お気に入りリストに追加した曲やプレイリストを再生します。`\n' \
+                                    f'-# お気に入りはコマンド {fav_slashcmd} で管理できます。\n\n' \
+                                     f'{embed.description}\n\n**以下からお気に入りを選択してください:**'
+
+            elif menu == "integrations":
+                embed.description = '### `[💠] ⠂連携 ⠂[💠]`\n' \
+                                    '`連携リストからYouTubeチャンネル（または音楽プラットフォームのユーザープロフィール）の公開プレイリストを再生します。`\n' \
+                                    f'-# 連携を管理するには、コマンド {fav_slashcmd} を使用して「連携」オプションを選択してください。\n\n' \
+                                     f'{embed.description}\n\n**以下から連携を選択してください:**'
+
+            elif menu == "guild_favs":
+                embed.description = f'### `[📌] ⠂サーバーのお気に入り ⠂[📌]\n' \
+                                    '`サーバーのお気に入りを使用します（サーバースタッフが追加）。`\n\n'\
+                                     f'{embed.description}\n\n**以下からお気に入りを選択してください:**'
+
+            elif menu == "latest":
+                embed.description = f'### 📑 ⠂最近の曲/プレイリストを再生:\n{embed.description}\n\n**以下から項目を選択してください:**'
+
+            embed.description += f'\n-# 注意: 以下のオプションを選択しない場合、このリクエストは <t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=75)).timestamp())}:R> に自動的にキャンセルされます。'
+
+            try:
+                if bot.user.id != self.bot.user.id:
+                    embed.set_footer(text=f"選択されたBot: {bot.user.display_name}", icon_url=bot.user.display_avatar.url)
+            except AttributeError:
+                pass
+
+            kwargs = {
+                "content": "",
+                "embed": embed
+            }
+
+            try:
+                if inter.message.author.bot:
+                    kwargs["content"] = inter.author.mention
+            except AttributeError:
+                pass
+
+            view = SelectInteraction(
+                user=inter.author,  timeout=75, opts=[i["option"] for i in fav_opts]
+            )
+
+            if isinstance(inter, disnake.MessageInteraction) and not inter.response.is_done():
+                await inter.response.defer(ephemeral=ephemeral)
+
+            try:
+                func = msg.edit
+            except AttributeError:
+                try:
+                    if inter.response.is_done():
+                        func = inter.edit_original_message
+                    else:
+                        func = inter.response.send_message
+                        kwargs["ephemeral"] = ephemeral
+                except AttributeError:
+                    kwargs["ephemeral"] = ephemeral
+                    try:
+                        func = inter.followup.send
+                    except AttributeError:
+                        func = inter.send
+
+            msg = await func(view=view, **kwargs)
+
+            await view.wait()
+
+            select_interaction = view.inter
+
+            if not select_interaction or view.selected is False:
+
+                embed.description = "\n".join(embed.description.split("\n")[:-3])
+                embed.set_footer(text="⚠️ タイムアウトしました！" if not view.selected is False else "⚠️ ユーザーによりキャンセルされました。")
+
+                try:
+                    await msg.edit(embed=embed, components=song_request_buttons)
+                except AttributeError:
+                    try:
+                        await select_interaction.response.edit_message(embed=embed, components=song_request_buttons)
+                    except AttributeError:
+                        traceback.print_exc()
+                return
+
+            if select_interaction.data.values[0] == "cancel":
+                embed.description = "\n".join(embed.description.split("\n")[:-3])
+                embed.set_footer(text="⚠️ 選択がキャンセルされました！")
+                await msg.edit(embed=embed, components=None)
+                return
+
+            try:
+                inter.store_message = msg
+            except AttributeError:
+                pass
+
+            inter.token = select_interaction.token
+            inter.id = select_interaction.id
+            inter.response = select_interaction.response
+            query = select_interaction.data.values[0]
+            selected_title = ":".join(query.split(":")[2:])
+
+        return query, msg, selected_title
 
     async def _prepare_player_for_enqueue(
             self, inter, bot: BotCore, author: disnake.Member, guild, guild_data: dict, channel,
