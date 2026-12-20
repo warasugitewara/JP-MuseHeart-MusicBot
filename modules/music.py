@@ -952,10 +952,7 @@ class Music(commands.Cog):
         if not user_data:
             user_data = await self.bot.get_global_data(inter.author.id, db_name=DBModel.users)
 
-        yt_match = None
-        sc_match = None
         profile_avatar = None
-        info = {"entries": []}
         node: Optional[wavelink.Node] = None
 
         if query.startswith("> fav:"):
@@ -973,174 +970,13 @@ class Music(commands.Cog):
 
             profile_avatar = integration_data.get("avatar")
 
-        if (matches := spotify_regex_w_user.match(query)):
-
-            if not self.bot.spotify:
-                raise GenericError("**現在Spotifyのサポートは利用できません...**")
-
-            url_type, user_id = matches.groups()
-
-            if url_type == "user":
-
-                try:
-                    await inter.response.defer(ephemeral=True)
-                except:
-                    pass
-
-                cache_key = f"partial:spotify:{url_type}:{user_id}"
-
-                if not (info := self.bot.pool.integration_cache.get(cache_key)):
-                    result = await self.bot.spotify.get_user_playlists(user_id)
-                    info = {"entries": [{"title": t["name"], "url": f'{t["external_urls"]["spotify"]}'} for t in result["items"]]}
-                    self.bot.pool.integration_cache[cache_key] = info
-
-        elif (matches := deezer_regex.match(query)):
-
-            url_type, user_id = matches.groups()[-2:]
-
-            if url_type == "profile":
-
-                try:
-                    await inter.response.defer(ephemeral=True)
-                except:
-                    pass
-
-                cache_key = f"partial:deezer:{url_type}:{user_id}"
-
-                if not (info := self.bot.pool.integration_cache.get(cache_key)):
-                    result = await bot.deezer.get_user_playlists(user_id)
-                    info = {"entries": [{"title": t['title'], "url": f"{t['link']}"} for t in result]}
-                    self.bot.pool.integration_cache[cache_key] = info
-
-        elif matches:=(yt_match:=youtube_regex.search(query)) or (sc_match:=sc_profile_regex.match(query)):
-
-            if yt_match:
-                query = f"{yt_match.group()}/playlists"
-                remove_chars = 12
-            else:
-                query = f"{sc_match.group(0).strip('<>')}/sets"
-                remove_chars = 6
-
-            try:
-                await inter.response.defer(ephemeral=True)
-            except:
-                pass
-
-            if not (info := self.bot.pool.integration_cache.get(query)):
-
-                info = await self.bot.loop.run_in_executor(None, lambda: self.bot.pool.ytdl.extract_info(query.split("\n")[0],
-                                                                                                download=False))
-
-                try:
-                    if not info["entries"]:
-                        pprint.pprint(info)
-                        raise GenericError(f"**コンテンツが利用できません（または非公開です）:**\n{query}")
-                except KeyError:
-                    raise GenericError("**選択されたオプションの結果を取得中にエラーが発生しました...**")
-
-                self.bot.pool.integration_cache[query] = info
-
-            try:
-                profile_avatar = [a['url'] for a in info["thumbnails"] if a["id"] == "avatar_uncropped"][0]
-            except (KeyError, IndexError):
-                pass
-
-            try:
-                selected_title = info["channel"]
-            except KeyError:
-                selected_title = info["title"][:-remove_chars]
-
-            info = {"entries": [{"title": t['title'], "url": f"{t['url']}"} for t in info["entries"]], "thumbnails": info.get("thumbnails")}
-
-        if matches and info["entries"]:
-
-            if len(info["entries"]) == 1:
-                query = info["entries"][0]['url']
-
-            else:
-
-                emoji, platform = music_source_emoji_url(query)
-
-                view = SelectInteraction(
-                    user=inter.author, max_itens=15,
-                    opts=[
-                        disnake.SelectOption(label=e['title'][:90], value=f"entrie_select_{c}",
-                                             emoji=emoji) for c, e in enumerate(info['entries'])
-                    ], timeout=120)
-
-                embed_title = f"チャンネル: {(info.get('title') or selected_title)}" if platform == "youtube" else f"ユーザー: {info.get('title') or selected_title}"
-
-                embeds = []
-
-                for page_index, page in enumerate(disnake.utils.as_chunks(info['entries'], 15)):
-
-                    embed = disnake.Embed(
-                        description="\n".join(f'-# ` {(15*page_index)+n+1}. `[`{i["title"]}`]({i["url"]})' for n, i in enumerate(page)) + "\n\n**以下からプレイリストを選択してください:**\n"
-                                    f'-# 以下のオプションを選択しない場合、このリクエストは <t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=120)).timestamp())}:R> に自動的にキャンセルされます。',
-                        color=self.bot.get_color(guild.me)
-                    ).set_author(name=f"公開プレイリストを再生 {embed_title}", icon_url=music_source_image(platform), url=query)
-
-                    if profile_avatar:
-                        embed.set_thumbnail(profile_avatar)
-                        try:
-                            if len(info["thumbnails"]) > 2:
-                                embed.set_image(info["thumbnails"][0]['url'])
-                        except Exception:
-                            pass
-
-                    embeds.append(embed)
-
-                kwargs = {}
-
-                view.embeds = embeds
-
-                try:
-                    func = msg.edit
-                except AttributeError:
-                    try:
-                        func = inter.edit_original_message
-                    except AttributeError:
-                        kwargs["ephemeral"] = True
-                        try:
-                            func = inter.followup.send
-                        except AttributeError:
-                            func = inter.send
-
-                msg = await func(embed=embeds[0], view=view, **kwargs)
-
-                await view.wait()
-
-                if not view.inter or view.selected is False:
-
-                    try:
-                        func = msg.edit
-                    except Exception:
-                        func = view.inter.response.edit_message
-
-                    try:
-                        embed = view.embeds[view.current_page]
-                    except Exception:
-                        embed = embeds[0]
-
-                    embed.description = "\n".join(embed.description.split("\n")[:-3])
-                    embed.set_footer(text="⚠️ タイムアウトしました！" if not view.selected is False else "⚠️ ユーザーによりキャンセルされました。")
-
-                    try:
-                        await func(embed=embed,components=song_request_buttons)
-                    except:
-                        traceback.print_exc()
-                    return
-
-                query = info["entries"][int(view.selected[14:])]["url"]
-
-                if not isinstance(inter, disnake.ModalInteraction):
-                    inter.token = view.inter.token
-                    inter.id = view.inter.id
-                    inter.response = view.inter.response
-                else:
-                    inter = view.inter
-
-            source = False
+        resolved = await self._resolve_profile_playlists(
+            inter=inter, bot=bot, guild=guild, msg=msg, query=query, selected_title=selected_title,
+            profile_avatar=profile_avatar, source=source
+        )
+        if resolved is None:
+            return
+        query, inter, msg, source = resolved
 
         if query.startswith(">> [💾 保存済みキュー 💾] <<"):
 
@@ -1636,6 +1472,191 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _resolve_profile_playlists(
+            self, inter, bot: BotCore, guild: disnake.Guild, msg, query: str, selected_title: str, profile_avatar,
+            source
+    ):
+        """play() 用: Spotify/Deezer のユーザー、YouTube チャンネル、SoundCloud のプロフィールのリンクなら
+        公開プレイリストの一覧を取得し、ユーザーに1つ選ばせる (該当しないリンクはそのまま返す)。
+
+        タイムアウト・キャンセル時は None を返す (play() はそのまま終了する)。
+        それ以外は (query, inter, msg, source) を返す。
+        """
+        yt_match = None
+        sc_match = None
+        info = {"entries": []}
+
+        if (matches := spotify_regex_w_user.match(query)):
+
+            if not self.bot.spotify:
+                raise GenericError("**現在Spotifyのサポートは利用できません...**")
+
+            url_type, user_id = matches.groups()
+
+            if url_type == "user":
+
+                try:
+                    await inter.response.defer(ephemeral=True)
+                except:
+                    pass
+
+                cache_key = f"partial:spotify:{url_type}:{user_id}"
+
+                if not (info := self.bot.pool.integration_cache.get(cache_key)):
+                    result = await self.bot.spotify.get_user_playlists(user_id)
+                    info = {"entries": [{"title": t["name"], "url": f'{t["external_urls"]["spotify"]}'} for t in result["items"]]}
+                    self.bot.pool.integration_cache[cache_key] = info
+
+        elif (matches := deezer_regex.match(query)):
+
+            url_type, user_id = matches.groups()[-2:]
+
+            if url_type == "profile":
+
+                try:
+                    await inter.response.defer(ephemeral=True)
+                except:
+                    pass
+
+                cache_key = f"partial:deezer:{url_type}:{user_id}"
+
+                if not (info := self.bot.pool.integration_cache.get(cache_key)):
+                    result = await bot.deezer.get_user_playlists(user_id)
+                    info = {"entries": [{"title": t['title'], "url": f"{t['link']}"} for t in result]}
+                    self.bot.pool.integration_cache[cache_key] = info
+
+        elif matches:=(yt_match:=youtube_regex.search(query)) or (sc_match:=sc_profile_regex.match(query)):
+
+            if yt_match:
+                query = f"{yt_match.group()}/playlists"
+                remove_chars = 12
+            else:
+                query = f"{sc_match.group(0).strip('<>')}/sets"
+                remove_chars = 6
+
+            try:
+                await inter.response.defer(ephemeral=True)
+            except:
+                pass
+
+            if not (info := self.bot.pool.integration_cache.get(query)):
+
+                info = await self.bot.loop.run_in_executor(None, lambda: self.bot.pool.ytdl.extract_info(query.split("\n")[0],
+                                                                                                download=False))
+
+                try:
+                    if not info["entries"]:
+                        pprint.pprint(info)
+                        raise GenericError(f"**コンテンツが利用できません（または非公開です）:**\n{query}")
+                except KeyError:
+                    raise GenericError("**選択されたオプションの結果を取得中にエラーが発生しました...**")
+
+                self.bot.pool.integration_cache[query] = info
+
+            try:
+                profile_avatar = [a['url'] for a in info["thumbnails"] if a["id"] == "avatar_uncropped"][0]
+            except (KeyError, IndexError):
+                pass
+
+            try:
+                selected_title = info["channel"]
+            except KeyError:
+                selected_title = info["title"][:-remove_chars]
+
+            info = {"entries": [{"title": t['title'], "url": f"{t['url']}"} for t in info["entries"]], "thumbnails": info.get("thumbnails")}
+
+        if matches and info["entries"]:
+
+            if len(info["entries"]) == 1:
+                query = info["entries"][0]['url']
+
+            else:
+
+                emoji, platform = music_source_emoji_url(query)
+
+                view = SelectInteraction(
+                    user=inter.author, max_itens=15,
+                    opts=[
+                        disnake.SelectOption(label=e['title'][:90], value=f"entrie_select_{c}",
+                                             emoji=emoji) for c, e in enumerate(info['entries'])
+                    ], timeout=120)
+
+                embed_title = f"チャンネル: {(info.get('title') or selected_title)}" if platform == "youtube" else f"ユーザー: {info.get('title') or selected_title}"
+
+                embeds = []
+
+                for page_index, page in enumerate(disnake.utils.as_chunks(info['entries'], 15)):
+
+                    embed = disnake.Embed(
+                        description="\n".join(f'-# ` {(15*page_index)+n+1}. `[`{i["title"]}`]({i["url"]})' for n, i in enumerate(page)) + "\n\n**以下からプレイリストを選択してください:**\n"
+                                    f'-# 以下のオプションを選択しない場合、このリクエストは <t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=120)).timestamp())}:R> に自動的にキャンセルされます。',
+                        color=self.bot.get_color(guild.me)
+                    ).set_author(name=f"公開プレイリストを再生 {embed_title}", icon_url=music_source_image(platform), url=query)
+
+                    if profile_avatar:
+                        embed.set_thumbnail(profile_avatar)
+                        try:
+                            if len(info["thumbnails"]) > 2:
+                                embed.set_image(info["thumbnails"][0]['url'])
+                        except Exception:
+                            pass
+
+                    embeds.append(embed)
+
+                kwargs = {}
+
+                view.embeds = embeds
+
+                try:
+                    func = msg.edit
+                except AttributeError:
+                    try:
+                        func = inter.edit_original_message
+                    except AttributeError:
+                        kwargs["ephemeral"] = True
+                        try:
+                            func = inter.followup.send
+                        except AttributeError:
+                            func = inter.send
+
+                msg = await func(embed=embeds[0], view=view, **kwargs)
+
+                await view.wait()
+
+                if not view.inter or view.selected is False:
+
+                    try:
+                        func = msg.edit
+                    except Exception:
+                        func = view.inter.response.edit_message
+
+                    try:
+                        embed = view.embeds[view.current_page]
+                    except Exception:
+                        embed = embeds[0]
+
+                    embed.description = "\n".join(embed.description.split("\n")[:-3])
+                    embed.set_footer(text="⚠️ タイムアウトしました！" if not view.selected is False else "⚠️ ユーザーによりキャンセルされました。")
+
+                    try:
+                        await func(embed=embed,components=song_request_buttons)
+                    except:
+                        traceback.print_exc()
+                    return
+
+                query = info["entries"][int(view.selected[14:])]["url"]
+
+                if not isinstance(inter, disnake.ModalInteraction):
+                    inter.token = view.inter.token
+                    inter.id = view.inter.id
+                    inter.response = view.inter.response
+                else:
+                    inter = view.inter
+
+            source = False
+
+        return query, inter, msg, source
 
     async def _select_play_menu_without_query(
             self, inter, bot: BotCore, guild: disnake.Guild, guild_data: dict, user_data: dict, msg, ephemeral,
