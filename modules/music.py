@@ -986,141 +986,13 @@ class Music(commands.Cog):
 
         else:
 
-            query = query.strip("<>")
-
-            urls = URL_REG.findall(query)
-
-            reg_query = {}
-
-            if urls:
-                query = urls[0]
-                source = False
-
-                if not self.bot.config["ENABLE_DISCORD_URLS_PLAYBACK"] and "cdn.discordapp.com/attachments/" in query:
-                    raise GenericError("**Discordリンクのサポートは無効になっています。**")
-
-                if query.startswith("https://www.youtube.com/results"):
-                    try:
-                        query = f"ytsearch:{parse_qs(urlparse(query).query)['search_query'][0]}"
-                    except Exception:
-                        raise GenericError(f"**指定されたリンクはサポートされていません:** {query}")
-                    manual_selection = True
-
-                elif "&list=" in query and (link_re := YOUTUBE_VIDEO_REG.search(query)):
-
-                    view = ButtonInteraction(
-                        user=inter.author, timeout=45,
-                        buttons=[
-                            disnake.ui.Button(label="曲のみを読み込む", emoji="🎵", custom_id="music"),
-                            disnake.ui.Button(label="プレイリストを読み込む", emoji="🎶", custom_id="playlist"),
-                        ]
-                    )
-
-                    embed = disnake.Embed(
-                        description='**このリンクにはプレイリスト付きの動画が含まれています。**\n'
-                                    f'続行するには <t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=45)).timestamp())}:R> 以内にオプションを選択してください。\n'
-                                    f'-# 注意: プライベートプレイリストの場合、現在のリンクの動画のみが読み込まれます。',
-                        color=self.bot.get_color(guild.me)
-                    )
-
-                    try:
-                        if bot.user.id != self.bot.user.id:
-                            embed.set_footer(text=f"選択されたBot: {bot.user.display_name}",
-                                             icon_url=bot.user.display_avatar.url)
-                    except AttributeError:
-                        pass
-
-                    try:
-                        func = inter.edit_original_message
-                        kwargs = {}
-                    except AttributeError:
-                        func = inter.send
-                        kwargs = {"ephemeral": ephemeral}
-
-                    msg = await func(embed=embed, view=view, **kwargs)
-
-                    await view.wait()
-
-                    if not view.inter or view.selected is False:
-
-                        try:
-                            func = inter.edit_original_message
-                        except AttributeError:
-                            func = msg.edit
-
-                        embed.description = "\n".join(embed.description.split("\n")[:-3])
-                        embed.set_footer(text="⚠️ タイムアウトしました！" if not view.selected is False else "⚠️ ユーザーによりキャンセルされました。")
-
-                        try:
-                            await func(embed=embed, components=song_request_buttons)
-                        except:
-                            traceback.print_exc()
-                        return
-
-                    if view.selected == "music":
-                        query = link_re.group()
-
-                    try:
-                        inter.store_message = msg
-                    except AttributeError:
-                        pass
-
-                    if not isinstance(inter, disnake.ModalInteraction):
-                        inter.token = view.inter.token
-                        inter.id = view.inter.id
-                        inter.response = view.inter.response
-                    else:
-                        inter = view.inter
-
-            else:
-
-                music_sources = {"deezer", "spotify"}
-
-                for b in self.bot.pool.get_guild_bots(inter.guild_id):
-
-                    if not b.get_guild(inter.guild_id):
-                        continue
-
-                    for n in b.music.nodes.values():
-                        for s in n.info["sourceManagers"]:
-                            if s in self.providers_info:
-                                music_sources.add(s)
-
-                view = ButtonInteraction(
-                    user=inter.author, timeout=45,
-                    buttons=[
-                        disnake.ui.Button(label=ms.title(), custom_id=ms, emoji=music_source_emoji(ms)) for ms in sorted(music_sources)
-                    ]
-                )
-
-                embed = disnake.Embed(
-                    color=inter.bot.get_color(guild.me),
-                    description="**曲の検索を優先するサービスを選択してください**\n"
-                                "-# 注意: 選択したサービスで希望の曲が見つからない場合、別のサービスが自動的に使用されます。\n"
-                                f'-# 注意2: 以下のオプションを選択しない場合、<t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=45)).timestamp())}:R> にデフォルトのサービスが自動的に使用されます。'
-                )
-
-                if inter.response.is_done():
-                    await inter.edit_original_message(embed=embed, view=view)
-                else:
-                    msg = await inter.send(embed=embed, view=view)
-
-                await view.wait()
-
-                if view.selected:
-                    inter = view.inter
-                    source = self.providers_info[view.selected]
-
-                elif view.selected is False:
-                    for c in view.children:
-                        c.disabled = True
-                    embed.description = "\n".join(embed.description.split("\n")[:-1])
-                    embed.set_footer(text="操作がキャンセルされました。")
-                    func = view.inter.response.edit_message
-                    await func(view=view, embed=embed)
-                    return
-
-                update_inter(inter, view.inter)
+            resolved = await self._resolve_query_source(
+                inter=inter, bot=bot, guild=guild, msg=msg, query=query, source=source,
+                manual_selection=manual_selection, ephemeral=ephemeral
+            )
+            if resolved is None:
+                return
+            query, inter, msg, source, manual_selection, reg_query = resolved
 
         if not inter.response.is_done():
             await inter.response.defer(ephemeral=ephemeral)
@@ -1472,6 +1344,154 @@ class Music(commands.Cog):
 
         await self.process_music(inter=inter, force_play=force_play, ephemeral=ephemeral, user_data=user_data, player=player,
                                  log_text=log_text, emoji=emoji, warn_message=warn_message, reg_query=reg_query)
+
+    async def _resolve_query_source(
+            self, inter, bot: BotCore, guild: disnake.Guild, msg, query: str, source, manual_selection: bool,
+            ephemeral
+    ):
+        """play() 用: クエリがリンクなら整形し (動画+プレイリストのリンクはどちらを読み込むか選ばせる)、
+        検索語なら優先する検索サービスを選ばせる。
+
+        タイムアウト・キャンセル時は None を返す (play() はそのまま終了する)。
+        それ以外は (query, inter, msg, source, manual_selection, reg_query) を返す。
+        """
+        query = query.strip("<>")
+
+        urls = URL_REG.findall(query)
+
+        reg_query = {}
+
+        if urls:
+            query = urls[0]
+            source = False
+
+            if not self.bot.config["ENABLE_DISCORD_URLS_PLAYBACK"] and "cdn.discordapp.com/attachments/" in query:
+                raise GenericError("**Discordリンクのサポートは無効になっています。**")
+
+            if query.startswith("https://www.youtube.com/results"):
+                try:
+                    query = f"ytsearch:{parse_qs(urlparse(query).query)['search_query'][0]}"
+                except Exception:
+                    raise GenericError(f"**指定されたリンクはサポートされていません:** {query}")
+                manual_selection = True
+
+            elif "&list=" in query and (link_re := YOUTUBE_VIDEO_REG.search(query)):
+
+                view = ButtonInteraction(
+                    user=inter.author, timeout=45,
+                    buttons=[
+                        disnake.ui.Button(label="曲のみを読み込む", emoji="🎵", custom_id="music"),
+                        disnake.ui.Button(label="プレイリストを読み込む", emoji="🎶", custom_id="playlist"),
+                    ]
+                )
+
+                embed = disnake.Embed(
+                    description='**このリンクにはプレイリスト付きの動画が含まれています。**\n'
+                                f'続行するには <t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=45)).timestamp())}:R> 以内にオプションを選択してください。\n'
+                                f'-# 注意: プライベートプレイリストの場合、現在のリンクの動画のみが読み込まれます。',
+                    color=self.bot.get_color(guild.me)
+                )
+
+                try:
+                    if bot.user.id != self.bot.user.id:
+                        embed.set_footer(text=f"選択されたBot: {bot.user.display_name}",
+                                         icon_url=bot.user.display_avatar.url)
+                except AttributeError:
+                    pass
+
+                try:
+                    func = inter.edit_original_message
+                    kwargs = {}
+                except AttributeError:
+                    func = inter.send
+                    kwargs = {"ephemeral": ephemeral}
+
+                msg = await func(embed=embed, view=view, **kwargs)
+
+                await view.wait()
+
+                if not view.inter or view.selected is False:
+
+                    try:
+                        func = inter.edit_original_message
+                    except AttributeError:
+                        func = msg.edit
+
+                    embed.description = "\n".join(embed.description.split("\n")[:-3])
+                    embed.set_footer(text="⚠️ タイムアウトしました！" if not view.selected is False else "⚠️ ユーザーによりキャンセルされました。")
+
+                    try:
+                        await func(embed=embed, components=song_request_buttons)
+                    except:
+                        traceback.print_exc()
+                    return
+
+                if view.selected == "music":
+                    query = link_re.group()
+
+                try:
+                    inter.store_message = msg
+                except AttributeError:
+                    pass
+
+                if not isinstance(inter, disnake.ModalInteraction):
+                    inter.token = view.inter.token
+                    inter.id = view.inter.id
+                    inter.response = view.inter.response
+                else:
+                    inter = view.inter
+
+        else:
+
+            music_sources = {"deezer", "spotify"}
+
+            for b in self.bot.pool.get_guild_bots(inter.guild_id):
+
+                if not b.get_guild(inter.guild_id):
+                    continue
+
+                for n in b.music.nodes.values():
+                    for s in n.info["sourceManagers"]:
+                        if s in self.providers_info:
+                            music_sources.add(s)
+
+            view = ButtonInteraction(
+                user=inter.author, timeout=45,
+                buttons=[
+                    disnake.ui.Button(label=ms.title(), custom_id=ms, emoji=music_source_emoji(ms)) for ms in sorted(music_sources)
+                ]
+            )
+
+            embed = disnake.Embed(
+                color=inter.bot.get_color(guild.me),
+                description="**曲の検索を優先するサービスを選択してください**\n"
+                            "-# 注意: 選択したサービスで希望の曲が見つからない場合、別のサービスが自動的に使用されます。\n"
+                            f'-# 注意2: 以下のオプションを選択しない場合、<t:{int((disnake.utils.utcnow() + datetime.timedelta(seconds=45)).timestamp())}:R> にデフォルトのサービスが自動的に使用されます。'
+            )
+
+            if inter.response.is_done():
+                await inter.edit_original_message(embed=embed, view=view)
+            else:
+                msg = await inter.send(embed=embed, view=view)
+
+            await view.wait()
+
+            if view.selected:
+                inter = view.inter
+                source = self.providers_info[view.selected]
+
+            elif view.selected is False:
+                for c in view.children:
+                    c.disabled = True
+                embed.description = "\n".join(embed.description.split("\n")[:-1])
+                embed.set_footer(text="操作がキャンセルされました。")
+                func = view.inter.response.edit_message
+                await func(view=view, embed=embed)
+                return
+
+            update_inter(inter, view.inter)
+
+        return query, inter, msg, source, manual_selection, reg_query
 
     async def _resolve_profile_playlists(
             self, inter, bot: BotCore, guild: disnake.Guild, msg, query: str, selected_title: str, profile_avatar,
