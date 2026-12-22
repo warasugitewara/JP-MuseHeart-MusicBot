@@ -47,9 +47,21 @@ from utils.background_tasks import create_background_task
 from utils.shutdown import GracefulShutdown
 from web_app import WSClient, start
 
-if os.name != "nt":
+try:
     import uvloop
-    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+except ImportError:  # Windows には uvloop が無いので、標準の asyncio で動かす
+    uvloop = None
+
+
+def new_event_loop() -> asyncio.AbstractEventLoop:
+    """Bot を動かすイベントループを作る。uvloop があれば uvloop、無ければ標準の asyncio。
+
+    以前は asyncio.set_event_loop_policy(uvloop.EventLoopPolicy()) で切り替えていたが、
+    イベントループポリシーは Python 3.14 で非推奨になり 3.16 で削除予定のため、ループを直接作る。
+    """
+    if uvloop is not None:
+        return uvloop.new_event_loop()
+    return asyncio.new_event_loop()
 
 def normalize_git_url(url: str) -> str:
     """git のリモートURLを、/about やWebページに表示できるブラウザ用URLにする。
@@ -965,7 +977,7 @@ class BotPool:
 
         load_modules_log = True
 
-        self.loop = asyncio.new_event_loop()
+        self.loop = new_event_loop()
         asyncio.set_event_loop(self.loop)
 
         # SIGTERM / SIGINT で全プレイヤーのセッションを保存してから終了する (Windows では無効)。
